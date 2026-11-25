@@ -11,8 +11,6 @@ log/
 # Local trial outputs
 /runs/
 
-# Local colcon exclusion, not part of the release package
-/controller/COLCON_IGNORE
 
 # Numerical arrays: retain only declared example/input locations
 *.npz
@@ -61,3 +59,15 @@ credentials*
 # Local source backup archives and directories
 optimizer_src_files_before_cleanup_19nov.zip
 optimizer_src_files_before_cleanup_19nov/
+
+# Generated study outputs and local documentation history
+/runs/
+/optimizer/output/
+/optimizer/inputs/compiled_motion/
+/optimizer/baseline_records/
+/examples/
+/NEW_DOCS/
+/optimizer/docs/
+
+# OpenSim local log
+opensim.log

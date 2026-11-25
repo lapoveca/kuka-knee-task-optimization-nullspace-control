@@ -55,8 +55,33 @@ class RobotModel:
             upper.append(float(limit.attrib["upper"]))
             velocity.append(float(limit.attrib["velocity"]))
             effort.append(float(limit.attrib["effort"]))
-        if not np.all(np.isfinite([lower,upper,velocity,effort])) or not np.all(np.array(lower)<np.array(upper)):
-            raise ValueError("invalid joint limits")
+
+        
+        lower_array = np.asarray(lower, dtype=float)
+        upper_array = np.asarray(upper, dtype=float)
+        velocity_array = np.asarray(velocity, dtype=float)
+        effort_array = np.asarray(effort, dtype=float)
+
+        limit_arrays = (
+            lower_array,
+            upper_array,
+            velocity_array,
+            effort_array,
+        )
+        if not all(np.all(np.isfinite(values)) for values in limit_arrays):
+            raise ValueError("Joint limits must be finite")
+
+        if np.any(lower_array >= upper_array):
+            raise ValueError(
+                "Each joint lower limit must be below its upper limit"
+            )
+
+        if np.any(velocity_array <= 0):
+            raise ValueError("Joint velocity limits must be positive")
+
+        if np.any(effort_array <= 0):
+            raise ValueError("Joint effort limits must be positive")
+        
         self.joint_names = JOINT_NAMES
         self.chain_frames = CHAIN_FRAMES
         self.position_lower = _read_only(lower)
@@ -97,9 +122,17 @@ class RobotModel:
     def frame_poses(self, q):
         qp = self._configuration(q)
         pin.framesForwardKinematics(self._model, self._data, qp)
-        xob_inverse = self._data.oMf[self._frame_ids[BASE_FRAME]].inverse()
-        return {name:(xob_inverse*self._data.oMf[index]).homogeneous.copy()
-                for name,index in self._frame_ids.items()}
+
+        base_inverse = self._data.oMf[
+            self._frame_ids[BASE_FRAME]
+        ].inverse()
+
+        return {
+            name: (
+                base_inverse * self._data.oMf[index]
+            ).homogeneous.copy()
+            for name, index in self._frame_ids.items()
+        }
 
     def frame_pose(self, q, name):
         if name not in self._frame_ids:
@@ -121,9 +154,22 @@ class RobotModel:
         # The reference point remains E; only the vector axes change O -> B.
         return np.vstack((rbo@jw[:3], rbo@jw[3:])).copy()
 
+
     def validation_configurations(self, count=10, seed=42):
+        """Return zero plus count interior samples: shape (count + 1, 7)."""
+        if isinstance(count, (bool, np.bool_)) or not isinstance(
+            count, (int, np.integer)
+        ):
+            raise ValueError("count must be a positive integer")
+
         if count < 1:
-            raise ValueError("count must be positive")
+            raise ValueError("count must be a positive integer")
+
         rng = np.random.default_rng(seed)
-        lo,hi = self.position_lower,self.position_upper
-        return np.vstack((np.zeros(7),lo+(hi-lo)*rng.uniform(0.2,0.8,(count,7))))
+        lower = self.position_lower
+        upper = self.position_upper
+
+        random_samples = lower + (upper - lower) * rng.uniform(
+            0.2, 0.8, (count, 7)
+        )
+        return np.vstack((np.zeros(7), random_samples))

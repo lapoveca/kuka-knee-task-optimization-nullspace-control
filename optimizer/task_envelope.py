@@ -32,7 +32,7 @@ class TaskEnvelope:
   transform(self.X_GF_reference)
   if self.wrenches.ndim!=2 or self.wrenches.shape[1]!=6 or not np.isfinite(self.wrenches).all() or raw.shape!=(len(t),len(self.wrenches)) or not np.isin(raw,[0,1]).all():raise ValueError('Invalid load arrays')
   self.active=raw.astype(bool);self.phases=m['phases'];self.groups=tuple(m['groups'])
-  loading=m['loading_model']
+  loading=m.get('loading_model', {'id': 'single_distal_force_zero_distal_couple_v1'})
   self.loading_model_id=loading['id']
   if self.loading_model_id=='single_distal_force_zero_distal_couple_v1':
    self.attachment_origin_loading=False
@@ -40,8 +40,10 @@ class TaskEnvelope:
    self.attachment_origin_loading=True
    if len(self.wrenches)!=2 or loading.get('case_signs')!=[-1,1]:raise ValueError('Expected two signed cases')
    if loading.get('force_frame')!='T' or loading.get('application_point')!='selected_attachment_origin':raise ValueError('Invalid loading convention')
-   if loading.get('required_coordinate')!='varus_valgus_rz' or loading.get('model_sha256')!=m['model_sha256']:raise ValueError('Loading model mismatch')
-   if not np.isclose(float(loading['required_generalized_moment_Nm']),10.,atol=1e-12,rtol=0):raise ValueError('Expected VV 10 Nm')
+   if loading.get('required_coordinate') not in m['source_spec']['coordinate_names']:raise ValueError('Invalid required_coordinate')
+   if loading.get('model_sha256')!=m['model_sha256']:raise ValueError('Loading model mismatch')
+   req=float(loading['required_generalized_moment_Nm'])
+   if not np.isfinite(req) or req<=0:raise ValueError('Invalid required_generalized_moment_Nm')
    self._normalized_cases=[]
    for name,case in loading['attachments'].items():
     xte=transform(case['X_TE'])

@@ -19,10 +19,10 @@
     "excluded_stations": [
         {
             "flexion_deg": 90,
-            "reason": "Outside model flexion range; exclusion confirmed by user"
+            "reason": "Outside model flexion range"
         }
     ],
-    "note": "Motion/compiler input, not a force-controller prescription. Runtime5deg robot reserve belongs in evaluation config.",
+    "note": "Motion/compiler input, not a force-controller prescription. Runtime 5deg robot reserve belongs in evaluation config.",
     "task_id": "varus_valgus_motion",
     "active_coordinate_index": 1,
     "source_table_positive_deg": [

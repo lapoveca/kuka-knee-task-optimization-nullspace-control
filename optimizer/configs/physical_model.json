@@ -1,0 +1,18 @@
+{
+  "schema": "physical_model_v1",
+  "tibia": {
+    "radius_m": 0.03,
+    "length_m": 0.31
+  },
+  "attachments": {
+    "axial_inline_offset_m": 0.31,
+    "peripheral_axial_offset_m": 0.28,
+    "peripheral_radial_offset_m": 0.03,
+    "peripheral_mount_count": 8,
+    "peripheral_azimuth_step_deg": 45.0
+  },
+  "collision": {
+    "interface_geometry_names": ["lbr_link_7_0"],
+    "interface_allowance_m": 0.0001
+  }
+}

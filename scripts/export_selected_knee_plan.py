@@ -283,7 +283,8 @@ def main():
 
     if args.output_dir is None:
         output_dir = (
-            campaign_dir
+            OPTIMIZER_ROOT
+            / "output"
             / "selected_plans"
             / f"{timestamp}_{design_id}_{path_id}"
         )
@@ -492,7 +493,7 @@ The end-effector reference is
 
 The requested tibia pose is
 
-    X_BT(t) = X_FT(t)
+    X_BT(t) = X_BF * X_FT(t)
 
 The realized tibia pose is
 
@@ -502,13 +503,13 @@ The realized tibia pose is
 
 Run the short baseline first:
 
-    python3 scripts/run_selected_knee_baseline.py \\
+    python3 scripts/run_selected_plan.py \\
       --plan-dir {output_dir} \\
       --duration 70
 
 Run the full task only after the short baseline passes:
 
-    python3 scripts/run_selected_knee_baseline.py \\
+    python3 scripts/run_selected_plan.py \\
       --plan-dir {output_dir} \\
       --duration {envelope.time_s[-1]:.0f}
 

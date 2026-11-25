@@ -13,10 +13,16 @@ from visualization_msgs.msg import Marker, MarkerArray
 
 
 def load_robot_module(root):
-    path = root / "optimizer" / "robot_model.py"
+    path = Path(root) / "optimizer" / "robot_model.py"
+    if not path.is_file():
+        raise FileNotFoundError(f"Robot model module not found: {path}")
+
     spec = importlib.util.spec_from_file_location(
         "homing_target_robot_model", path
     )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not create a module loader for: {path}")
+
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -79,6 +85,7 @@ class HomingTargetViewer(Node):
 
     def clear_target(self):
         markers = []
+        self.timer.cancel()
         for marker_id in (0, 1, 2):
             marker = self.marker(marker_id, Marker.LINE_STRIP)
             marker.action = Marker.DELETE
@@ -115,18 +122,23 @@ def main():
     ])
 
     rclpy.init(args=ros_args)
-    node = HomingTargetViewer(positions, module.BASE_FRAME)
+    node = None
     try:
+        node = HomingTargetViewer(positions, module.BASE_FRAME)
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
-        if rclpy.ok():
-            node.clear_target()
-            rclpy.spin_once(node, timeout_sec=0.05)
-        node.destroy_node()
-        rclpy.try_shutdown()
-
+        try:
+            if node is not None and rclpy.ok():
+                node.clear_target()
+                rclpy.spin_once(node, timeout_sec=0.05)
+        finally:
+            try:
+                if node is not None:
+                    node.destroy_node()
+            finally:
+                rclpy.try_shutdown()
 
 if __name__ == "__main__":
     main()

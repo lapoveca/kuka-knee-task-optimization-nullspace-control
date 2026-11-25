@@ -73,12 +73,22 @@ from transforms import homogeneous_transform, invert_transform, validate_transfo
 # 0.35 m rotation-only proposal pool. New attachment candidates must not use it.
 LEGACY_TIBIA_OFFSET_M = 0.35
 
-# New discrete attachment geometry.
-AXIAL_INLINE_OFFSET_M = 0.31
-PERIPHERAL_AXIAL_OFFSET_M = 0.28
-PERIPHERAL_RADIAL_OFFSET_M = 0.03
-PERIPHERAL_MOUNT_COUNT = 8
-PERIPHERAL_AZIMUTH_STEP_DEG = 360.0 / PERIPHERAL_MOUNT_COUNT
+# New discrete attachment geometry (config-driven, with safe defaults).
+import json as _json
+from pathlib import Path
+_PHYSICAL_CONFIG_PATH = Path(__file__).resolve().parent / 'configs' / 'physical_model.json'
+def _load_physical_config():
+    try:
+        return _json.loads(_PHYSICAL_CONFIG_PATH.read_text())
+    except (FileNotFoundError, _json.JSONDecodeError):
+        return {}
+_CFG = _load_physical_config()
+_ATT = _CFG.get('attachments', {})
+AXIAL_INLINE_OFFSET_M = float(_ATT.get('axial_inline_offset_m', 0.31))
+PERIPHERAL_AXIAL_OFFSET_M = float(_ATT.get('peripheral_axial_offset_m', 0.28))
+PERIPHERAL_RADIAL_OFFSET_M = float(_ATT.get('peripheral_radial_offset_m', 0.03))
+PERIPHERAL_MOUNT_COUNT = int(_ATT.get('peripheral_mount_count', 8))
+PERIPHERAL_AZIMUTH_STEP_DEG = float(_ATT.get('peripheral_azimuth_step_deg', 360.0 / PERIPHERAL_MOUNT_COUNT))
 
 # Legacy reference orientation: EE +z is tibia -x, i.e. toward the knee.
 REFERENCE_R_TE = np.array([

@@ -21,8 +21,20 @@ DEFAULT_PACKAGE_DIR = (
     Path.home() / "ros2_ws/install/lbr_med14_r820_description/share"
 )
 
-TIBIA_RADIUS_M = 0.03
-TIBIA_LENGTH_M = 0.31
+import json as _json
+_PHYSICAL_CONFIG_PATH = Path(__file__).resolve().parent / 'configs' / 'physical_model.json'
+def _load_physical_config():
+    try:
+        return _json.loads(_PHYSICAL_CONFIG_PATH.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+_CFG = _load_physical_config()
+_TIB = _CFG.get('tibia', {})
+_COL = _CFG.get('collision', {})
+TIBIA_RADIUS_M = float(_TIB.get('radius_m', 0.03))
+TIBIA_LENGTH_M = float(_TIB.get('length_m', 0.31))
+INTERFACE_GEOMETRY_NAMES = set(_COL.get('interface_geometry_names', ['lbr_link_7_0']))
+INTERFACE_ALLOWANCE_M = float(_COL.get('interface_allowance_m', 0.0001))
 
 # X_TS maps cylinder-local coordinates into tibia coordinates.
 # Cylinder +z maps to tibia +x; its ends lie at x_T = 0 and 0.31 m.
@@ -62,10 +74,8 @@ class TibiaCollisionChecker:
             pin.GeometryType.COLLISION,
             package_dirs=[str(Path(p).expanduser().resolve()) for p in package_dirs],
         )
-        self.interface_geometry_names = {
-            "lbr_link_7_0",
-        }
-        self.interface_allowance_m = 0.0001
+        self.interface_geometry_names = INTERFACE_GEOMETRY_NAMES
+        self.interface_allowance_m = INTERFACE_ALLOWANCE_M
         if self.geom.ngeoms == 0:
             raise RuntimeError("No robot collision geometries loaded")
 

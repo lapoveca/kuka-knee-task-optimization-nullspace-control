@@ -1,0 +1,20 @@
+{
+  "status": "envelope_build_PASS",
+  "task_id": "varus_valgus_motion",
+  "samples": 641,
+  "phases": 24,
+  "station_groups": 5,
+  "active_samples": 405,
+  "both_alternative_cases_samples": 5,
+  "axis": "y",
+  "moment_Nm": 10.0,
+  "axis_checked_postures": 641,
+  "max_axis_deviation_deg": 4.353408482428142e-06,
+  "max_axis_norm_error": 3.0890845437170356e-12,
+  "max_pose_reproduction_error": 0.0,
+  "max_unit_generalized_moment_projection_error": 3.08619796385301e-12,
+  "max_tibia_origin_derivative_norm_m_per_rad": 0.164999999103896,
+  "legacy_load_regression": null,
+  "robot_path_feasibility_checked": false,
+  "existing_pilot_directly_compatible": false
+}

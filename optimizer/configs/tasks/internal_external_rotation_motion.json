@@ -13,7 +13,7 @@
     "positive_return_s": 10,
     "negative_out_s": 10,
     "negative_return_s": 10,
-    "transfer_s": 15,
+    "transfer_s": 30,
     "max_sample_dt_s": 0.5
   },
   "excluded_stations": [
@@ -22,7 +22,7 @@
       "reason": "Outside model flexion range"
     }
   ],
-  "note": "Motion/compiler input, not a force-controller prescription. Runtime5deg robot reserve belongs in evaluation config.",
+  "note": "Motion/compiler input, not a force-controller prescription. Runtime 5deg robot reserve belongs in evaluation config.",
   "task_id": "internal_external_rotation_motion",
   "active_coordinate_index": 2,
   "source_table_positive_deg": [
