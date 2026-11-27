@@ -16,6 +16,7 @@ log/
 *.npz
 !examples/**/*.npz
 !optimizer/inputs/task_envelopes/**/*.npz
+!optimizer/inputs/compiled_motion/**/*.npz
 
 # Generated reference caches are not source evidence
 **/ee_trajectory.npz
@@ -63,7 +64,6 @@ optimizer_src_files_before_cleanup_19nov/
 # Generated study outputs and local documentation history
 /runs/
 /optimizer/output/
-/optimizer/inputs/compiled_motion/
 /optimizer/baseline_records/
 /examples/
 /NEW_DOCS/
