@@ -1,0 +1,26 @@
+{
+  "status": "motion_compilation_PASS",
+  "task_id": "varus_valgus_motion",
+  "samples": 641,
+  "duration_s": 320.0,
+  "phases": 24,
+  "stations": 5,
+  "coordinate_ranges_deg": [
+    [
+      0.0,
+      79.99980642744661
+    ],
+    [
+      -24.999981343485732,
+      24.999981343485732
+    ],
+    [
+      -24.999981343485732,
+      24.999981343485732
+    ]
+  ],
+  "model_sha256": "1a51a844094c1574a484ee1827c8666e37f0af0695f38e4dbaf114442f5c2fdc",
+  "legacy_motion_regression": null,
+  "optimizer_ready": false,
+  "scope": "OpenSim kinematics/schedule and axis probes only. No wrench-vector assignment, IK, capability or new path feasibility claim."
+}

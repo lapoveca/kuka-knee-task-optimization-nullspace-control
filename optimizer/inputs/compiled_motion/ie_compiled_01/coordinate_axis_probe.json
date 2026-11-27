@@ -1,0 +1,152 @@
+[
+  {
+    "flexion_deg": 0,
+    "coordinate": "varus_valgus_rz",
+    "angular_derivative_T": [
+      7.888609052210093e-31,
+      0.9999999999999968,
+      7.549789954891873e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      9.827152863290404e-39,
+      1.2457396225684644e-08,
+      -0.16499999910317975
+    ]
+  },
+  {
+    "flexion_deg": 0,
+    "coordinate": "internal_external_rotation_rz",
+    "angular_derivative_T": [
+      0.9999999999999968,
+      -6.599908671548063e-15,
+      -7.549789954891844e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      -8.338273244945287e-39,
+      -1.057001708382188e-08,
+      9.24043462282987e-16
+    ]
+  },
+  {
+    "flexion_deg": 15,
+    "coordinate": "varus_valgus_rz",
+    "angular_derivative_T": [
+      -4.235164736271501e-17,
+      0.999999999999997,
+      7.549769315233127e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999998,
+    "tibia_origin_derivative_T_m_per_rad": [
+      3.397783331085494e-13,
+      1.2457113838532821e-08,
+      -0.16499999910317975
+    ]
+  },
+  {
+    "flexion_deg": 15,
+    "coordinate": "internal_external_rotation_rz",
+    "angular_derivative_T": [
+      0.9999999999999968,
+      -6.564505341220827e-15,
+      -7.54969747832862e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      9.353831914552148e-13,
+      -1.0570304993727303e-08,
+      9.24043462282987e-16
+    ]
+  },
+  {
+    "flexion_deg": 30,
+    "coordinate": "varus_valgus_rz",
+    "angular_derivative_T": [
+      8.470329472543002e-17,
+      0.999999999999997,
+      7.549529669999671e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999998,
+    "tibia_origin_derivative_T_m_per_rad": [
+      -1.5099554777988379e-12,
+      1.2456862574251105e-08,
+      -0.16499999910317975
+    ]
+  },
+  {
+    "flexion_deg": 30,
+    "coordinate": "internal_external_rotation_rz",
+    "angular_derivative_T": [
+      0.999999999999997,
+      -6.691560283308972e-15,
+      -7.549511077100732e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999998,
+    "tibia_origin_derivative_T_m_per_rad": [
+      -2.432254243247223e-13,
+      -1.0569744473224113e-08,
+      9.24043462282987e-16
+    ]
+  },
+  {
+    "flexion_deg": 45,
+    "coordinate": "varus_valgus_rz",
+    "angular_derivative_T": [
+      0.0,
+      0.9999999999999968,
+      7.550600712457635e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      -9.813077866775251e-13,
+      1.2457702351869073e-08,
+      -0.16499999910317975
+    ]
+  },
+  {
+    "flexion_deg": 45,
+    "coordinate": "internal_external_rotation_rz",
+    "angular_derivative_T": [
+      0.9999999999999968,
+      -6.606856988583542e-15,
+      -7.550461934390783e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      6.3108872417680935e-25,
+      -1.0570647478088513e-08,
+      9.24043462282987e-16
+    ]
+  },
+  {
+    "flexion_deg": 60,
+    "coordinate": "varus_valgus_rz",
+    "angular_derivative_T": [
+      0.0,
+      0.9999999999999968,
+      7.549529669999671e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999996,
+    "tibia_origin_derivative_T_m_per_rad": [
+      -3.884089638827557e-14,
+      1.2456769610700208e-08,
+      -0.16499999910317975
+    ]
+  },
+  {
+    "flexion_deg": 60,
+    "coordinate": "internal_external_rotation_rz",
+    "angular_derivative_T": [
+      0.9999999999999971,
+      -6.522153693858112e-15,
+      -7.549548262521078e-08
+    ],
+    "angular_derivative_norm": 0.9999999999999999,
+    "tibia_origin_derivative_T_m_per_rad": [
+      2.4322542432661556e-13,
+      -1.0569744473224113e-08,
+      9.24043462282987e-16
+    ]
+  }
+]
