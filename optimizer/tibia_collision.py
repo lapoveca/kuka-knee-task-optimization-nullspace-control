@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import coal
@@ -17,9 +18,27 @@ from transforms import validate_transform
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_URDF = HERE / "models" / "med14_runtime.urdf"
-DEFAULT_PACKAGE_DIR = (
-    Path.home() / "ros2_ws/install/lbr_med14_r820_description/share"
-)
+
+
+def _default_package_dir() -> Path:
+    """Resolve the installed lbr_med14_r820_description share directory.
+
+    Reads AMENT_PREFIX_PATH so the resolver works in any workspace name,
+    not only ~/ros2_ws. Raises if the package is not sourced.
+    """
+    for prefix in os.environ.get("AMENT_PREFIX_PATH", "").split(os.pathsep):
+        if not prefix:
+            continue
+        share = Path(prefix).expanduser() / "share"
+        if (share / "lbr_med14_r820_description" / "package.xml").is_file():
+            return share
+    raise RuntimeError(
+        "lbr_med14_r820_description not found on AMENT_PREFIX_PATH; "
+        "source the ROS 2 workspace before using the collision checker."
+    )
+
+
+DEFAULT_PACKAGE_DIR = _default_package_dir()
 
 import json as _json
 _PHYSICAL_CONFIG_PATH = Path(__file__).resolve().parent / 'configs' / 'physical_model.json'
@@ -168,7 +187,6 @@ class TibiaCollisionChecker:
 
             if is_violation:
                 violations.append(obj.name)
-                
 
         return {
             "minimum_distance_m": minimum,
