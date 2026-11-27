@@ -76,9 +76,9 @@ The stack is pinned to the revision on which the simulation patch was validated;
 source /opt/ros/jazzy/setup.bash
 mkdir "$HOME/ros2_ws" && mkdir "$HOME/ros2_ws/src" &&
 cd "$HOME/ros2_ws/src" &&
-git clone [https://github.com/lapoveca/kuka-knee-task-optimization-nullspace-control.git](https://github.com/lapoveca/kuka-knee-task-optimization-nullspace-control.git) &&
-git clone [https://github.com/sklevering/lbr_impedance_control.git](https://github.com/sklevering/lbr_impedance_control.git) &&
-git clone [https://github.com/lbr-stack/lbr_fri_ros2_stack.git](https://github.com/lbr-stack/lbr_fri_ros2_stack.git) &&
+git clone https://github.com/lapoveca/kuka-knee-task-optimization-nullspace-control.git &&
+git clone https://github.com/sklevering/lbr_impedance_control.git &&
+git clone https://github.com/lbr-stack/lbr_fri_ros2_stack.git &&
 git -C lbr_fri_ros2_stack checkout --detach dab3f7561e8a2cbefccd48b5edaf1a1663a8c6d9 &&
 vcs import . --skip-existing < lbr_fri_ros2_stack/lbr_fri_ros2_stack/repos-fri-2.7.yaml
 ```
@@ -186,11 +186,14 @@ if expected is None:
 if DEFAULT_PACKAGE_DIR.resolve() != expected:
     raise SystemExit(f'STOP: collision default {DEFAULT_PACKAGE_DIR} differs from sourced package {expected}')
 
+# Meshes may be symlinks into src/ under --symlink-install; validate against
+# the workspace root, not the share dir, so the check works for both layouts.
+ws_root = expected.parents[2]
 checker = TibiaCollisionChecker(RobotModel())
 meshes = [Path(g.meshPath).resolve(strict=True) for g in checker.geom.geometryObjects if g.meshPath]
-if len(meshes) != 8 or any(not mesh.is_relative_to(expected) for mesh in meshes):
-    raise SystemExit(f'STOP: expected 8 meshes under {expected}; found {len(meshes)}')
-print(f'8 meshes verified under the sourced package: {expected}')
+if len(meshes) != 8 or any(not m.is_relative_to(ws_root) for m in meshes):
+    raise SystemExit(f'STOP: expected 8 meshes under the workspace {ws_root}; found {len(meshes)}')
+print(f'8 meshes verified under the workspace: {ws_root}')
 PY
 ```
 
