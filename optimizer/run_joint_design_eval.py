@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
 """Resumable whole-task evaluation of paired placement-attachment designs.
 
-Repairs v1 orchestration:
-- current evaluator status names
-- actual audit report path
-- mean_group_min_lambda field
-- configured RNG-seed collection
-- promotion identity checks
-- audit coverage checks
-- exclusive batch lock
-- timeout/config provenance
-
 No collision, dynamics, hardware-capacity or global-optimality claims.
 """
 import argparse, csv, fcntl, hashlib, json, os, subprocess, sys, time

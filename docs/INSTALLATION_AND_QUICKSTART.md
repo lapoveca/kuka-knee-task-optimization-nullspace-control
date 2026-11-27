@@ -6,8 +6,6 @@ This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep 
 
 **Software or documentation, not clinical.** Everything here is offline planning and Gazebo simulation. A completed run is not a validated result, a safety claim or permission to use hardware ([Manual §0 — Read this first](PIPELINE_MANUAL.md#manual-section-0)).
 
-> **Note on manual links:** the full manual uses collapsible sections. If clicking a link opens the manual but does not scroll to the section, use the section number and title in the link text to find it (e.g. search for “4.3 Select the moment axis”).
-
 ## Contents
 
 - [1. How to use this guide](#1-how-to-use-this-guide)
@@ -59,10 +57,6 @@ This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep 
 | Task duration | 320 s | 320 s |
 
 Throughout, `<TASK>` means one of the two columns above; substitute consistently.
-
-### Reading the manual links
-
-Links named “Manual §N — Title” point to the matching section of the full manual. If the browser does not scroll (the manual uses collapsible sections), search for the section title.
 
 ## 2. Install on a new machine
 

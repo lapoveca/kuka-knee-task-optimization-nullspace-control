@@ -944,7 +944,7 @@ VV example:
 python3 compilation/compile_knee_motion.py \
   --spec configs/tasks/varus_valgus_motion.json \
   --model "$HOME/ros2_ws/src/mechanical_knee_testbed_cbl.osim" \
-  --output-dir inputs/compiled_motion/varus_valgus
+  --output-dir inputs/compiled_motion/vv_compiled_01
 ```
 
 
@@ -957,7 +957,7 @@ IE example:
 python3 compilation/compile_knee_motion.py \
   --spec configs/tasks/internal_external_rotation_motion.json \
   --model "$HOME/ros2_ws/src/mechanical_knee_testbed_cbl.osim" \
-  --output-dir inputs/compiled_motion/internal_external_rotation
+  --output-dir inputs/compiled_motion/ie_compiled_01
 ```
 
 
