@@ -2,9 +2,11 @@
 
 **Platform:** Ubuntu 24.04 · ROS 2 Jazzy · KUKA LBR Med 14 · Gazebo simulation only · gravity off · null-space (NS) baseline off.
 
-This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep both files in `docs/`). It gets you from a fresh machine to a first analyzed Gazebo run, then shows how to launch the full-size search. It tells you *what to type and why*. The full manual explains the theory, every output file and every option. Where a stage has a deeper section worth reading, the text says what you will learn there.
+This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep both files in `docs/`). It gets you from a fresh machine to a first analyzed Gazebo run, then shows how to launch the full-size search. It tells you *what to type and why*. The full manual explains the theory, every output file and every option.
 
-**Software or documentation, not clinical.** Everything here is offline planning and Gazebo simulation. A completed run is not a validated result, a safety claim or permission to use hardware ([Manual §0](PIPELINE_MANUAL.md#manual-section-0)).
+**Software or documentation, not clinical.** Everything here is offline planning and Gazebo simulation. A completed run is not a validated result, a safety claim or permission to use hardware ([Manual §0 — Read this first](PIPELINE_MANUAL.md#manual-section-0)).
+
+> **Note on manual links:** the full manual uses collapsible sections. If clicking a link opens the manual but does not scroll to the section, use the section number and title in the link text to find it (e.g. search for “4.3 Select the moment axis”).
 
 ## Contents
 
@@ -13,11 +15,11 @@ This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep 
 - [3. Verify the environment](#3-verify-the-environment)
 - [4. Choose and prepare a task](#4-choose-and-prepare-a-task)
 - [5. Configure and visualize](#5-configure-and-visualize)
-- [6. Run the quick campaign (72 designs)](#6-run-the-quick-campaign-72-designs)
+- [6. Run the quick campaign](#6-run-the-quick-campaign)
 - [7. Review and export a plan](#7-review-and-export-a-plan)
 - [8. Replay in Gazebo](#8-replay-in-gazebo)
 - [9. Analyze each run](#9-analyze-each-run)
-- [10. Run the full campaign (many hours)](#10-run-the-full-campaign-many-hours)
+- [10. Run the full campaign](#10-run-the-full-campaign)
 - [11. Quick troubleshooting](#11-quick-troubleshooting)
 - [12. Record what you ran](#12-record-what-you-ran)
 
@@ -29,22 +31,38 @@ This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep 
 
 | Name | Location |
 |---|---|
-| Workspace | `~/ros2_ws` (the same name the full manual uses) |
+| Workspace | `~/ros2_ws` |
 | Project repository | `~/ros2_ws/src/kuka-knee-task-optimization-nullspace-control` |
 | Optimizer (most commands run here) | `<repository>/optimizer` |
 | Live controller package | `~/ros2_ws/src/lbr_impedance_control` |
-| OpenSim model (only for compiling a task) | `~/ros2_ws/src/mechanical_knee_testbed_cbl.osim` |
+| OpenSim model (only for recompiling a task) | `~/ros2_ws/src/mechanical_knee_testbed_cbl.osim` |
 
 **If `~/ros2_ws` already holds a working installation, do not overwrite or rename it.** A built colcon workspace contains absolute paths, so moving it can break it. Choose a different folder name for the new workspace and replace `ros2_ws` with it in every command of this guide (find-and-replace works). All commands here use the same name consistently, so one replacement is enough. The mesh check in Step 3 is workspace-name independent.
 
 ### Two terminals, two Python rules
 
 - **Optimizer, visualizers, export and runner:** use `/usr/bin/python3` in a terminal where `/opt/ros/jazzy` and the workspace are sourced. Do not activate Conda in these terminals.
-- **Task compilation (Step 4B only):** the same `/usr/bin/python3` works if it can `import opensim`. Step 4B checks this first.
+- **Task recompilation (Step 4C only):** the same `/usr/bin/python3` works if it can `import opensim`. Step 4C checks this first.
+
+### Task shorthand used in this guide
+
+| Shorthand | VV (varus–valgus) | IE (internal–external rotation) |
+|---|---|---|
+| Task ID | `varus_valgus_motion` | `internal_external_rotation_motion` |
+| Envelope directory | `inputs/task_envelopes/varus_valgus` | `inputs/task_envelopes/internal_external_rotation` |
+| Moment axis | `y` | `x` |
+| Required peak moment | 10 Nm | 5 Nm |
+| Campaign directory | `output/vv_quick_01` | `output/ie_quick_01` |
+| Review directory | `output/vv_quick_01_review` | `output/ie_quick_01_review` |
+| Exported plan | `optimizer/output/selected_plans/vv_quick_01_rank1` | `optimizer/output/selected_plans/ie_quick_01_rank1` |
+| Quick-campaign settings | `--placements-per-arm 2 --rng-seed 43` | `--placements-per-arm 1 --rng-seed 42` |
+| Task duration | 320 s | 320 s |
+
+Throughout, `<TASK>` means one of the two columns above; substitute consistently.
 
 ### Reading the manual links
 
-Links named "Manual §N" jump to the matching section of the full manual. The sentence before each link says what you would learn there, so you can skip it unless you need that detail.
+Links named “Manual §N — Title” point to the matching section of the full manual. If the browser does not scroll (the manual uses collapsible sections), search for the section title.
 
 ## 2. Install on a new machine
 
@@ -117,7 +135,7 @@ cd "$HOME/ros2_ws/src" && (
 )
 ```
 
-Never repeat this on a package you have since modified. The live package (`src/lbr_impedance_control`) is what Gazebo uses; editing only `controller/` changes nothing at run time. [Manual §2](PIPELINE_MANUAL.md#manual-section-2) explains this ownership split (repository snapshot versus live package).
+Never repeat this on a package you have since modified. The live package (`src/lbr_impedance_control`) is what Gazebo uses; editing only `controller/` changes nothing at run time. [Manual §2 — Prerequisites and environment](PIPELINE_MANUAL.md#manual-section-2) explains this ownership split (repository snapshot versus live package).
 
 ### 2.5 Build
 
@@ -188,7 +206,7 @@ if DEFAULT_PACKAGE_DIR.resolve() != expected:
 
 # Meshes may be symlinks into src/ under --symlink-install; validate against
 # the workspace root, not the share dir, so the check works for both layouts.
-ws_root = expected.parents[2]
+ws_root = expected.parents
 checker = TibiaCollisionChecker(RobotModel())
 meshes = [Path(g.meshPath).resolve(strict=True) for g in checker.geom.geometryObjects if g.meshPath]
 if len(meshes) != 8 or any(not m.is_relative_to(ws_root) for m in meshes):
@@ -197,7 +215,7 @@ print(f'8 meshes verified under the workspace: {ws_root}')
 PY
 ```
 
-Expected last line: `8 meshes verified under the sourced package: …/ros2_ws/install/lbr_med14_r820_description/share`.
+Expected last line: `8 meshes verified under the workspace: …/ros2_ws`.
 
 | Symptom | Meaning and action |
 |---|---|
@@ -208,26 +226,58 @@ Expected last line: `8 meshes verified under the sourced package: …/ros2_ws/in
 
 ## 4. Choose and prepare a task
 
-**Purpose:** the optimizer needs a *task envelope*: the required knee motion, sampled in time, plus the moment the robot must be able to apply. You either use a ready-made envelope or build one from an OpenSim model.
+**Purpose:** the optimizer needs a *task envelope*: the required knee motion, sampled in time, plus the moment the robot must be able to apply.
 
-| Task | Spec file (`optimizer/configs/tasks/`) | Positive moment axis | Ready-made envelope |
+**Both example envelopes are already compiled and finalized in this repository:**
+
+| Task | Ready-made envelope | Moment axis | Required moment |
 |---|---|---|---|
-| Varus–valgus (VV), 10 Nm | `varus_valgus_motion.json` | `y` | `inputs/task_envelopes/varus_valgus` (included) |
-| Internal–external rotation (IE), 5 Nm | `internal_external_rotation_motion.json` | `x` | none yet; build it in 4B |
-| New task | your copy of a spec ([Manual §3](PIPELINE_MANUAL.md#manual-section-3)) | read from the compile probes | build it in 4B |
+| Varus–valgus (VV) | `inputs/task_envelopes/varus_valgus` | `y` | 10 Nm |
+| Internal–external rotation (IE) | `inputs/task_envelopes/internal_external_rotation` | `x` | 5 Nm |
 
-For a new task, [Manual §3](PIPELINE_MANUAL.md#manual-section-3) explains each field of a spec file (stations, amplitudes, required moment) and how to copy and edit one.
+**If you only want to run one of the two examples, go directly to [Step 5](#5-configure-and-visualize).** No OpenSim model is needed to use a ready-made envelope.
 
-### 4A. Use the included VV envelope (no OpenSim needed)
+### 4A. Use a ready-made envelope
 
-Go directly to [Step 5](#5-configure-and-visualize). Use `inputs/task_envelopes/varus_valgus` as is.
+Pick the task you want and note its envelope directory from the table above. Then continue to Step 5.
 
-### 4B. Compile and finalize an envelope
+- **VV:** use `inputs/task_envelopes/varus_valgus`.
+- **IE:** use `inputs/task_envelopes/internal_external_rotation`.
 
-**Compilation** turns the spec into a sampled motion schedule and writes tibia-axis probes. **Finalization** attaches the required pure-moment cases and checks that the chosen axis matches the model at every saved posture. Both need the exact OpenSim model.
+### 4B. When you need a new or regenerated envelope
 
-1. Save the maintainer's `.osim` file as `~/ros2_ws/src/mechanical_knee_testbed_cbl.osim`, beside (not inside) the repositories. From `optimizer/` this is `../../mechanical_knee_testbed_cbl.osim`.
-2. Check the Python and the model identity (the hash must equal the spec's `model_sha256`; never edit the spec to make it match):
+Use this only for a **new task** or to regenerate an example into a **new** output directory (never overwrite a ready-made envelope).
+
+**General form** — replace the placeholders:
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 compilation/compile_knee_motion.py \
+  --spec configs/tasks/<TASK_SPEC>.json \
+  --model ../../mechanical_knee_testbed_cbl.osim \
+  --output-dir inputs/compiled_motion/<COMPILE_DIR> &&
+/usr/bin/python3 compilation/finalize_knee_task_envelope.py \
+  --motion-dir inputs/compiled_motion/<COMPILE_DIR> \
+  --model ../../mechanical_knee_testbed_cbl.osim \
+  --moment-axis <MOMENT_AXIS> \
+  --output-dir inputs/task_envelopes/<ENVELOPE_DIR> &&
+/usr/bin/python3 -m json.tool inputs/task_envelopes/<ENVELOPE_DIR>/validation_report.json
+```
+
+| Placeholder | VV | IE |
+|---|---|---|
+| `<TASK_SPEC>` | `varus_valgus_motion.json` | `internal_external_rotation_motion.json` |
+| `<COMPILE_DIR>` | `vv_recompile_01` (any new name) | `ie_recompile_01` (any new name) |
+| `<MOMENT_AXIS>` | `y` | `x` |
+| `<ENVELOPE_DIR>` | `varus_valgus_recompile_01` (any new name) | `internal_external_rotation_recompile_01` (any new name) |
+
+**Requirements before recompiling:**
+
+- Save the maintainer's `.osim` file as `~/ros2_ws/src/mechanical_knee_testbed_cbl.osim`, beside (not inside) the repositories. From `optimizer/` this is `../../mechanical_knee_testbed_cbl.osim`.
+- The model hash must equal the spec's `model_sha256`; never edit the spec to make it match.
+- Output directories must not already exist.
+
+Check the Python and the model identity first:
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
@@ -238,51 +288,51 @@ grep '"model_sha256"' configs/tasks/varus_valgus_motion.json configs/tasks/inter
 
 If `import opensim` fails, install OpenSim per the [official OpenSim Python instructions](https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53085346/Scripting+in+Python) (a separate virtual environment is fine; activate it only in a dedicated terminal and use its `python3` for 4B).
 
-3. Compile and finalize. **The axis must match the task: VV uses `y`, IE uses `x`.** The block checks the compiled `task_id` first, so a wrong spec stops before finalization. Output folders must not exist yet; the checks protect the included VV envelope by writing to new names.
+### 4C. Recompile examples
 
-**VV (regenerate):**
+**VV (regenerate into new folders):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
-test ! -e inputs/compiled_motion/vv_quick_02 &&
-test ! -e inputs/task_envelopes/varus_valgus_quick_02 &&
+test ! -e inputs/compiled_motion/vv_recompile_01 &&
+test ! -e inputs/task_envelopes/varus_valgus_recompile_01 &&
 /usr/bin/python3 compilation/compile_knee_motion.py \
   --spec configs/tasks/varus_valgus_motion.json \
   --model ../../mechanical_knee_testbed_cbl.osim \
-  --output-dir inputs/compiled_motion/vv_quick_02 &&
-/usr/bin/python3 -c 'import json; from pathlib import Path; r = json.loads(Path("inputs/compiled_motion/vv_quick_02/report.json").read_text()); print(r["status"], r["task_id"]); raise SystemExit(0 if (r["status"], r["task_id"]) == ("motion_compilation_PASS", "varus_valgus_motion") else "STOP: expected successful VV compilation")' &&
+  --output-dir inputs/compiled_motion/vv_recompile_01 &&
+/usr/bin/python3 -c 'import json; from pathlib import Path; r = json.loads(Path("inputs/compiled_motion/vv_recompile_01/report.json").read_text()); print(r["status"], r["task_id"]); raise SystemExit(0 if (r["status"], r["task_id"]) == ("motion_compilation_PASS", "varus_valgus_motion") else "STOP: expected successful VV compilation")' &&
 /usr/bin/python3 compilation/finalize_knee_task_envelope.py \
-  --motion-dir inputs/compiled_motion/vv_quick_02 \
+  --motion-dir inputs/compiled_motion/vv_recompile_01 \
   --model ../../mechanical_knee_testbed_cbl.osim \
   --moment-axis y \
-  --output-dir inputs/task_envelopes/varus_valgus_quick_02 &&
-/usr/bin/python3 -m json.tool inputs/task_envelopes/varus_valgus_quick_02/validation_report.json
+  --output-dir inputs/task_envelopes/varus_valgus_recompile_01 &&
+/usr/bin/python3 -m json.tool inputs/task_envelopes/varus_valgus_recompile_01/validation_report.json
 ```
 
-**IE:**
+**IE (regenerate into new folders):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
-test ! -e inputs/compiled_motion/ie_quick_01 &&
-test ! -e inputs/task_envelopes/internal_external_rotation &&
+test ! -e inputs/compiled_motion/ie_recompile_01 &&
+test ! -e inputs/task_envelopes/internal_external_rotation_recompile_01 &&
 /usr/bin/python3 compilation/compile_knee_motion.py \
   --spec configs/tasks/internal_external_rotation_motion.json \
   --model ../../mechanical_knee_testbed_cbl.osim \
-  --output-dir inputs/compiled_motion/ie_quick_01 &&
-/usr/bin/python3 -c 'import json; from pathlib import Path; r = json.loads(Path("inputs/compiled_motion/ie_quick_01/report.json").read_text()); print(r["status"], r["task_id"]); raise SystemExit(0 if (r["status"], r["task_id"]) == ("motion_compilation_PASS", "internal_external_rotation_motion") else "STOP: expected successful IE compilation")' &&
+  --output-dir inputs/compiled_motion/ie_recompile_01 &&
+/usr/bin/python3 -c 'import json; from pathlib import Path; r = json.loads(Path("inputs/compiled_motion/ie_recompile_01/report.json").read_text()); print(r["status"], r["task_id"]); raise SystemExit(0 if (r["status"], r["task_id"]) == ("motion_compilation_PASS", "internal_external_rotation_motion") else "STOP: expected successful IE compilation")' &&
 /usr/bin/python3 compilation/finalize_knee_task_envelope.py \
-  --motion-dir inputs/compiled_motion/ie_quick_01 \
+  --motion-dir inputs/compiled_motion/ie_recompile_01 \
   --model ../../mechanical_knee_testbed_cbl.osim \
   --moment-axis x \
-  --output-dir inputs/task_envelopes/internal_external_rotation &&
-/usr/bin/python3 -m json.tool inputs/task_envelopes/internal_external_rotation/validation_report.json
+  --output-dir inputs/task_envelopes/internal_external_rotation_recompile_01 &&
+/usr/bin/python3 -m json.tool inputs/task_envelopes/internal_external_rotation_recompile_01/validation_report.json
 ```
 
 **What to expect:**
 
 - Compilation prints `motion_compilation_PASS` with 320 s, 641 samples, 24 phases, 5 stations. `optimizer_ready: false` is normal at this stage.
 - Finalization prints `envelope_build_PASS`; the report shows the right axis (`y`/10 Nm for VV, `x`/5 Nm for IE) and 641 checked postures. Open `task_validation.png` in the envelope folder and compare the excursions with the spec.
-- Warnings about missing Windows `.STL` files are known and harmless for compilation (the model loads and kinematics pass). [Manual §4.3](PIPELINE_MANUAL.md#manual-section-4-topic-3) shows how to read the axis probes if you need to choose an axis for a new task; [Manual §4.4](PIPELINE_MANUAL.md#manual-section-4-topic-4) explains the STL warnings; [Manual §5.2](PIPELINE_MANUAL.md#manual-section-5-topic-2) describes every file and check in the envelope.
+- Warnings about missing Windows `.STL` files are known and harmless for compilation (the model loads and kinematics pass). [Manual §4.3 — Select the moment axis](PIPELINE_MANUAL.md#manual-section-4-topic-3) shows how to read the axis probes if you need to choose an axis for a new task; [Manual §4.4 — Missing model geometry warnings](PIPELINE_MANUAL.md#manual-section-4-topic-4) explains the STL warnings; [Manual §5.2 — Inspect the envelope](PIPELINE_MANUAL.md#manual-section-5-topic-2) describes every file and check in the envelope.
 - A `ValueError: Axis/model validation failed … angle_deg=90` means the wrong axis for that task. Do not try other axes until it passes; recompile into a **new** folder name and check `report.json` for the task.
 
 ## 5. Configure and visualize
@@ -301,14 +351,27 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &
 
 Do not edit these merely to make a run succeed, and never during a campaign. If you do want to change them for a study, read the matching manual section first, then use a fresh campaign folder:
 
-- Tibia size, mount positions, collision allowance: [Manual §6.2](PIPELINE_MANUAL.md#manual-section-6-topic-2) describes `physical_model.json`.
-- The torque budget used to judge capability: [Manual §6.3](PIPELINE_MANUAL.md#manual-section-6-topic-3) (a nominal offline budget, not hardware capacity).
-- Where the robot base may be placed, and how many placements per arm: [Manual §6.4](PIPELINE_MANUAL.md#manual-section-6-topic-4) explains each field of `placement_domain.json`.
-- How designs are ranked: [Manual §6.5](PIPELINE_MANUAL.md#manual-section-6-topic-5) (the three weights) and [Manual §16](PIPELINE_MANUAL.md#manual-section-16) (the joint-room eligibility rule that weights alone cannot override).
+- Tibia size, mount positions, collision allowance: [Manual §6.2 — Physical model and attachments](PIPELINE_MANUAL.md#manual-section-6-topic-2) describes `physical_model.json`.
+- The torque budget used to judge capability: [Manual §6.3 — Nominal joint-torque budget](PIPELINE_MANUAL.md#manual-section-6-topic-3) (a nominal offline budget, not hardware capacity).
+- Where the robot base may be placed, and how many placements per arm: [Manual §6.4 — Placement domain](PIPELINE_MANUAL.md#manual-section-6-topic-4) explains each field of `placement_domain.json`.
+- How designs are ranked: [Manual §6.5 — Ranking policy](PIPELINE_MANUAL.md#manual-section-6-topic-5) (the three weights) and [Manual §16 — Joint reserve and ranking eligibility](PIPELINE_MANUAL.md#manual-section-16) (the joint-room eligibility rule that weights alone cannot override).
 
 ### 5.2 Visualize the task and the geometry
 
-The task view shows the required knee motion and the signed moment cases. The domain view shows where the robot base may go and the attachment geometry on the simplified tibia. Neither proves reachability.
+**General form:**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 visualizers/visualize_task_envelope.py \
+  --task-envelope <ENVELOPE_DIR> --attachment peripheral_05 \
+  --output-dir output/<TASK>_quick_01_task_review &&
+/usr/bin/python3 visualizers/visualize_pre_optimizer_domain.py \
+  --task-envelope <ENVELOPE_DIR> \
+  --placement-domain configs/placement_domain.json \
+  --output-dir output/<TASK>_quick_01_domain_review
+```
+
+**VV example:**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
@@ -321,23 +384,41 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &
   --output-dir output/vv_quick_01_domain_review
 ```
 
-Look for `task_envelope_visual_review_PASS` and `pre_optimizer_geometry_review_PASS`, then open the PNGs. [Manual §7](PIPELINE_MANUAL.md#manual-section-7) explains what each figure shows and what to check before starting a campaign.
+**IE example:**
 
-### Substitutions for other envelopes
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 visualizers/visualize_task_envelope.py \
+  --task-envelope inputs/task_envelopes/internal_external_rotation --attachment peripheral_05 \
+  --output-dir output/ie_quick_01_task_review &&
+/usr/bin/python3 visualizers/visualize_pre_optimizer_domain.py \
+  --task-envelope inputs/task_envelopes/internal_external_rotation \
+  --placement-domain configs/placement_domain.json \
+  --output-dir output/ie_quick_01_domain_review
+```
 
-All commands from here on use the VV example names. To run something else, replace consistently:
+Look for `task_envelope_visual_review_PASS` and `pre_optimizer_geometry_review_PASS`, then open the PNGs. [Manual §7 — Pre-optimizer visualization](PIPELINE_MANUAL.md#manual-section-7) explains what each figure shows and what to check before starting a campaign.
 
-| You want | Replace in all commands |
-|---|---|
-| VV envelope you regenerated | `inputs/task_envelopes/varus_valgus` → `inputs/task_envelopes/varus_valgus_quick_02` |
-| IE | `inputs/task_envelopes/varus_valgus` → `inputs/task_envelopes/internal_external_rotation`; `vv_` → `ie_` in output names; use `--placements-per-arm 1 --rng-seed 42` for the small run |
-| Different task duration | `--expected-duration-s 320` → the actual duration, and the Gazebo `--duration` values in Step 8 |
+## 6. Run the quick campaign
 
-## 6. Run the quick campaign (72 designs)
+**Purpose:** the campaign is the optimizer. It generates robot-base placements and tibia attachments, screens them with inverse kinematics at selected task poses, evaluates whole-task joint paths, checks sampled collisions and ranks the survivors. It does not start Gazebo or move a robot ([Manual §8.3 — What the campaign runs](PIPELINE_MANUAL.md#manual-section-8-topic-3) lists every stage and its settings).
 
-**Purpose:** the campaign is the optimizer. It generates robot-base placements and tibia attachments, screens them with inverse kinematics at selected task poses, evaluates whole-task joint paths, checks sampled collisions and ranks the survivors. It does not start Gazebo or move a robot ([Manual §8.3](PIPELINE_MANUAL.md#manual-section-8-topic-3) lists every stage and its settings).
+**General form:**
 
-`--placements-per-arm 2` gives 72 designs with the current four-arm, nine-mount setup. **On the development laptop this takes about 7–15 minutes**, mostly whole-task evaluation. Use a new campaign name for each new attempt.
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 run_task_campaign.py \
+  --campaign-dir output/<TASK>_quick_01 \
+  --task-envelope <ENVELOPE_DIR> \
+  --placement-domain configs/placement_domain.json \
+  --budget configs/kuka_torque_joint_limits.json \
+  --weights configs/scoring_weights.json \
+  --placements-per-arm <N> --workers 2 --rng-seed <SEED> \
+  --expected-duration-s 320 &&
+/usr/bin/python3 -m json.tool output/<TASK>_quick_01/campaign_summary.json
+```
+
+**VV example (72 designs):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
@@ -352,13 +433,30 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &
 /usr/bin/python3 -m json.tool output/vv_quick_01/campaign_summary.json
 ```
 
+**IE example (72 designs):**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 run_task_campaign.py \
+  --campaign-dir output/ie_quick_01 \
+  --task-envelope inputs/task_envelopes/internal_external_rotation \
+  --placement-domain configs/placement_domain.json \
+  --budget configs/kuka_torque_joint_limits.json \
+  --weights configs/scoring_weights.json \
+  --placements-per-arm 2 --workers 2 --rng-seed 43 \
+  --expected-duration-s 320 &&
+/usr/bin/python3 -m json.tool output/ie_quick_01/campaign_summary.json
+```
+
+`--placements-per-arm 2` gives 72 designs with the current four-arm, nine-mount setup (VV example). **On the development laptop this takes about 7–15 minutes**, mostly whole-task evaluation. Use a new campaign name for each new attempt.
+
 ### Monitor from a second terminal
 
 The campaign writes details to log files rather than the terminal. In another terminal:
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
-tail -n 40 -f output/vv_quick_01/campaign.log
+tail -n 40 -f output/<TASK>_quick_01/campaign.log
 ```
 
 Press `Ctrl+C` to stop watching; this does not stop the campaign. Other useful checks:
@@ -366,25 +464,36 @@ Press `Ctrl+C` to stop watching; this does not stop the campaign. Other useful c
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
 pgrep -af run_task_campaign.py
-ls -lt output/vv_quick_01 | head
-ls -lt output/vv_quick_01/logs | head
+ls -lt output/<TASK>_quick_01 | head
+ls -lt output/<TASK>_quick_01/logs | head
 ```
 
-`pgrep` shows whether the campaign process is alive. The newest files in the campaign folder and its `logs/` show which stage is active. `campaign_summary.json` exists only when the campaign has ended. [Manual §8.4](PIPELINE_MANUAL.md#manual-section-8-topic-4) explains the stage log, and [Manual §8.5](PIPELINE_MANUAL.md#manual-section-8-topic-5) describes each campaign file.
+`pgrep` shows whether the campaign process is alive. The newest files in the campaign folder and its `logs/` show which stage is active. `campaign_summary.json` exists only when the campaign has ended. [Manual §8.4 — Monitor progress and inspect completion](PIPELINE_MANUAL.md#manual-section-8-topic-4) explains the stage log, and [Manual §8.5 — Campaign files](PIPELINE_MANUAL.md#manual-section-8-topic-5) describes each campaign file.
 
 ### Reading the outcome
 
 | `status` in `campaign_summary.json` | What it means and what to do |
 |---|---|
 | `complete` (ranked designs exist) | Continue to Step 7. |
-| `complete_no_eligible_winner` | Paths were collision-accepted, but none had enough joint room. Nothing can be exported. Do not relax eligibility; [Manual §9.4](PIPELINE_MANUAL.md#manual-section-9-topic-4) shows how to inspect why. |
-| `complete_no_screen_passes`, `complete_no_collision_accepted_paths` | The search found nothing in that stage. [Manual §9.1](PIPELINE_MANUAL.md#manual-section-9-topic-1) lists what to inspect. A small search can legitimately end here. |
-| `interrupted` | Re-run the **identical** command (same folder, same inputs). [Manual §8.6](PIPELINE_MANUAL.md#manual-section-8-topic-6) covers resuming. |
+| `complete_no_eligible_winner` | Paths were collision-accepted, but none had enough joint room. Nothing can be exported. Do not relax eligibility; [Manual §9.4 — Inspect a campaign with no eligible winner](PIPELINE_MANUAL.md#manual-section-9-topic-4) shows how to inspect why. |
+| `complete_no_screen_passes`, `complete_no_collision_accepted_paths` | The search found nothing in that stage. [Manual §9.1 — Check the outcome first](PIPELINE_MANUAL.md#manual-section-9-topic-1) lists what to inspect. A small search can legitimately end here. |
+| `interrupted` | Re-run the **identical** command (same folder, same inputs). [Manual §8.6 — Resume an interrupted campaign](PIPELINE_MANUAL.md#manual-section-8-topic-6) covers resuming. |
 | `error` | Inspect the recorded error and stage logs; it is not evidence that designs are infeasible. |
 
 ## 7. Review and export a plan
 
-**Purpose of review:** the reviewer builds an atlas of figures for the top-ranked designs (score components, joint room, nominal capability, collision results, optional motion GIFs) so you choose a design for reasons, not just because it has the highest score. It also writes `controller_test_manifest.json`, the list of reviewed entries that the exporter requires. [Manual §9.2](PIPELINE_MANUAL.md#manual-section-9-topic-2)–9.3 explain how to read the atlas. Run it only on a `complete` ranked campaign.
+**Purpose of review:** the reviewer builds an atlas of figures for the top-ranked designs (score components, joint room, nominal capability, collision results, optional motion GIFs) so you choose a design for reasons, not just because it has the highest score. It also writes `controller_test_manifest.json`, the list of reviewed entries that the exporter requires. [Manual §9.2 — Generate the review atlas](PIPELINE_MANUAL.md#manual-section-9-topic-2)–[§9.3 — Inspect the results](PIPELINE_MANUAL.md#manual-section-9-topic-3) explain how to read the atlas. Run it only on a `complete` ranked campaign.
+
+**General form (review):**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 visualizers/visualize_campaign_results.py \
+  output/<TASK>_quick_01 output/<TASK>_quick_01_review --top 5 &&
+/usr/bin/python3 -m json.tool output/<TASK>_quick_01_review/controller_test_manifest.json
+```
+
+**VV example (review):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
@@ -393,11 +502,32 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &
 /usr/bin/python3 -m json.tool output/vv_quick_01_review/controller_test_manifest.json
 ```
 
+**IE example (review):**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+/usr/bin/python3 visualizers/visualize_campaign_results.py \
+  output/ie_quick_01 output/ie_quick_01_review --top 5 &&
+/usr/bin/python3 -m json.tool output/ie_quick_01_review/controller_test_manifest.json
+```
+
 The two positional arguments are the campaign folder and a new review folder. Add `--gif` for motion animations (slower). A review made with `--top 5` can export ranks 1–5.
 
-**Optional rescoring.** If you want to see how rankings change with other score weights, [Manual §10](PIPELINE_MANUAL.md#manual-section-10) shows how to replay the saved paths under a different policy without rerunning the optimizer. It is not needed for this baseline, and the export below uses the original reviewed ranking.
+**Optional rescoring.** If you want to see how rankings change with other score weights, [Manual §10 — Rescore saved results](PIPELINE_MANUAL.md#manual-section-10) shows how to replay the saved paths under a different policy without rerunning the optimizer. It is not needed for this baseline, and the export below uses the original reviewed ranking.
 
-**Purpose of export:** the exporter packages the chosen design into a *plan bundle*: the dense Cartesian reference for the tibia, the starting posture, and copies of the task and evidence. Gazebo execution reads only this bundle. Run it from the repository root:
+**General form (export):**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
+/usr/bin/python3 scripts/export_selected_knee_plan.py \
+  --campaign-dir optimizer/output/<TASK>_quick_01 \
+  --manifest optimizer/output/<TASK>_quick_01_review/controller_test_manifest.json \
+  --rank 1 --rate 50 \
+  --output-dir optimizer/output/selected_plans/<TASK>_quick_01_rank1 &&
+/usr/bin/python3 -m json.tool optimizer/output/selected_plans/<TASK>_quick_01_rank1/validation_report.json
+```
+
+**VV example (export):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
@@ -409,7 +539,19 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
 /usr/bin/python3 -m json.tool optimizer/output/selected_plans/vv_quick_01_rank1/validation_report.json
 ```
 
-Require a lowercase `pass`. The export folder must be new and outside the campaign folder. `--rate 50` is the reference sampling rate in Hz and must match the runner's `--rate` later. [Manual §11](PIPELINE_MANUAL.md#manual-section-11) describes the bundle contents and what the export validation does and does not establish.
+**IE example (export):**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
+/usr/bin/python3 scripts/export_selected_knee_plan.py \
+  --campaign-dir optimizer/output/ie_quick_01 \
+  --manifest optimizer/output/ie_quick_01_review/controller_test_manifest.json \
+  --rank 1 --rate 50 \
+  --output-dir optimizer/output/selected_plans/ie_quick_01_rank1 &&
+/usr/bin/python3 -m json.tool optimizer/output/selected_plans/ie_quick_01_rank1/validation_report.json
+```
+
+Require a lowercase `pass`. The export folder must be new and outside the campaign folder. `--rate 50` is the reference sampling rate in Hz and must match the runner's `--rate` later. [Manual §11 — Select and export a plan](PIPELINE_MANUAL.md#manual-section-11) describes the bundle contents and what the export validation does and does not establish.
 
 ## 8. Replay in Gazebo
 
@@ -435,35 +577,58 @@ ros2 control list_controllers -c /lbr/controller_manager &&
 ros2 topic echo /clock --once
 ```
 
-On a fresh launch the joint-state broadcaster and JIC should be active and CIC loaded but inactive. [Manual §12.2](PIPELINE_MANUAL.md#manual-section-12-topic-2) describes the readiness checks and failure causes.
+On a fresh launch the joint-state broadcaster and JIC should be active and CIC loaded but inactive. [Manual §12.2 — Check readiness](PIPELINE_MANUAL.md#manual-section-12-topic-2) describes the readiness checks and failure causes.
 
 ### 8.3 Initialize, short replay, full replay (terminal 2)
 
 Each runner start asks for confirmation. Read the printed task, design and target joints; press Enter (or `y`) only if you intend to authorize that simulated motion. Run these one at a time. Each invocation creates a separate run folder under `runs/selected_plan/`.
 
+**General form:**
+
+```bash
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/<TASK>_quick_01_rank1 --initialize-only
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/<TASK>_quick_01_rank1 --duration 70 --rate 50
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/<TASK>_quick_01_rank1 --duration 320 --rate 50
+```
+
+**VV example:**
+
 ```bash
 /usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/vv_quick_01_rank1 --initialize-only
-```
-
-This moves the robot to the start posture with JIC only and exits before CIC. Look for `Initialization-only complete`. Then replay the first 70 seconds (the runner asks a second time before activating CIC):
-
-```bash
 /usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/vv_quick_01_rank1 --duration 70 --rate 50
-```
-
-Inspect that run (Step 9) before the full replay, which starts again from the plan's initial posture:
-
-```bash
 /usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/vv_quick_01_rank1 --duration 320 --rate 50
 ```
 
+**IE example:**
+
+```bash
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/ie_quick_01_rank1 --initialize-only
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/ie_quick_01_rank1 --duration 70 --rate 50
+/usr/bin/python3 scripts/run_selected_plan.py --plan-dir optimizer/output/selected_plans/ie_quick_01_rank1 --duration 320 --rate 50
+```
+
+The `--initialize-only` run moves the robot to the start posture with JIC only and exits before CIC. Look for `Initialization-only complete`. Then replay the first 70 seconds (the runner asks a second time before activating CIC). Inspect that run (Step 9) before the full replay, which starts again from the plan's initial posture.
+
 Use the duration in the exported `plan.json` (320 s for the example tasks). Task time is not wall-clock time; allow extra for initialization and prompts.
 
-**Known intermittent problem:** if initialization stops with `Measured settling did not pass within the wall-clock timeout`, stop, shut down the whole Gazebo launch (terminal 1), relaunch, and retry. Stopping only the runner does not guarantee the controller stops. [Manual §12.3](PIPELINE_MANUAL.md#manual-section-12-topic-3) documents this issue. [Manual §12.4](PIPELINE_MANUAL.md#manual-section-12-topic-4) lists the controller gains and the NS settings used by the runner: this baseline has NS off, and the runner does not take an `--ns-config` option.
+**Known intermittent problem:** if initialization stops with `Measured settling did not pass within the wall-clock timeout`, stop, shut down the whole Gazebo launch (terminal 1), relaunch, and retry. Stopping only the runner does not guarantee the controller stops. [Manual §12.3 — Initialize with JIC only](PIPELINE_MANUAL.md#manual-section-12-topic-3) documents this issue. [Manual §12.4 — Execution profile and null-space configuration](PIPELINE_MANUAL.md#manual-section-12-topic-4) lists the controller gains and the NS settings used by the runner: this baseline has NS off, and the runner does not take an `--ns-config` option.
 
 ## 9. Analyze each run
 
 **Purpose:** a run that finishes is not a result. The analyzer compares the logged motion with the exported reference and reports tracking errors, joint-limit margin, torque use and controller reference health. It writes `report.html`. Run it from the repository root, replacing `<actual-run-directory>` with the folder the runner printed (see `runs/selected_plan/`):
+
+**General form:**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
+/usr/bin/python3 -m json.tool 'runs/selected_plan/<actual-run-directory>/baseline_report.json' &&
+/usr/bin/python3 scripts/analyze_selected_knee_run.py \
+  --run-dir 'runs/selected_plan/<actual-run-directory>' \
+  --plan-dir optimizer/output/selected_plans/<TASK>_quick_01_rank1 \
+  --out 'runs/selected_plan/<actual-run-directory>/analysis_01'
+```
+
+**VV example:**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
@@ -474,15 +639,44 @@ cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
   --out 'runs/selected_plan/<actual-run-directory>/analysis_01'
 ```
 
-`baseline_report.json` should say `completed` for a replay (initialization-only runs do not write one). Open `analysis_01/report.html`. Analyze the short and full runs separately and use a new `--out` folder for each analysis. [Manual §13](PIPELINE_MANUAL.md#manual-section-13) explains the run files and replay CSV, [Manual §14](PIPELINE_MANUAL.md#manual-section-14) explains how to interpret the metrics and what the report cannot claim (measured knee load, clearance, clinical safety).
+**IE example:**
 
-## 10. Run the full campaign (many hours)
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
+/usr/bin/python3 -m json.tool 'runs/selected_plan/<actual-run-directory>/baseline_report.json' &&
+/usr/bin/python3 scripts/analyze_selected_knee_run.py \
+  --run-dir 'runs/selected_plan/<actual-run-directory>' \
+  --plan-dir optimizer/output/selected_plans/ie_quick_01_rank1 \
+  --out 'runs/selected_plan/<actual-run-directory>/analysis_01'
+```
+
+`baseline_report.json` should say `completed` for a replay (initialization-only runs do not write one). Open `analysis_01/report.html`. Analyze the short and full runs separately and use a new `--out` folder for each analysis. [Manual §13 — Run outputs and records](PIPELINE_MANUAL.md#manual-section-13) explains the run files and replay CSV, [Manual §14 — Analyze a recorded run](PIPELINE_MANUAL.md#manual-section-14) explains how to interpret the metrics and what the report cannot claim (measured knee load, clearance, clinical safety).
+
+## 10. Run the full campaign
 
 **Purpose:** the quick campaign proves the pipeline end to end. The full campaign is the real search: 35 placements per arm, 140 placements and 1260 designs with the current setup. Only start it after the quick run has worked through Step 9, and start it as a **separate** campaign folder (never expand a quick folder).
 
-**How long:** expect many hours. Scaling your 72-design time linearly (7–15 minutes) gives roughly 2–4.5 hours, but that is only an extrapolation: harder evaluation jobs and more saved paths can make it much longer, and the manual's own scaling uses the smaller smoke run. Plan for an overnight run and keep the computer awake. [Manual §8.7](PIPELINE_MANUAL.md#manual-section-8-topic-7) explains the estimate and the per-worker timeout.
+**How long:** expect many hours. Scaling your 72-design time linearly (7–15 minutes) gives roughly 2–4.5 hours, but that is only an extrapolation: harder evaluation jobs and more saved paths can make it much longer, and the manual's own scaling uses the smaller smoke run. Plan for an overnight run and keep the computer awake. [Manual §8.7 — Larger search](PIPELINE_MANUAL.md#manual-section-8-topic-7) explains the estimate and the per-worker timeout.
 
 ### 10.1 Start it so it survives a closed terminal
+
+**General form:**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+mkdir -p output &&
+nohup /usr/bin/python3 run_task_campaign.py \
+  --campaign-dir output/<TASK>_campaign_01 \
+  --task-envelope <ENVELOPE_DIR> \
+  --placement-domain configs/placement_domain.json \
+  --budget configs/kuka_torque_joint_limits.json \
+  --weights configs/scoring_weights.json \
+  --placements-per-arm 35 --workers 2 --rng-seed <SEED> \
+  --expected-duration-s 320 \
+  > output/<TASK>_campaign_01_console.log 2>&1 &
+```
+
+**VV example:**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
@@ -498,62 +692,82 @@ nohup /usr/bin/python3 run_task_campaign.py \
   > output/vv_campaign_01_console.log 2>&1 &
 ```
 
-This runs in the background and writes the console output to `output/vv_campaign_01_console.log`. (Alternatively run the same command inside `tmux` or `screen`.) Do not edit source, configs or inputs while it runs. `--workers 2` is the documented setting; [Manual §8.1](PIPELINE_MANUAL.md#manual-section-8-topic-1) explains each campaign option.
+**IE example:**
+
+```bash
+cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
+mkdir -p output &&
+nohup /usr/bin/python3 run_task_campaign.py \
+  --campaign-dir output/ie_campaign_01 \
+  --task-envelope inputs/task_envelopes/internal_external_rotation \
+  --placement-domain configs/placement_domain.json \
+  --budget configs/kuka_torque_joint_limits.json \
+  --weights configs/scoring_weights.json \
+  --placements-per-arm 35 --workers 2 --rng-seed 42 \
+  --expected-duration-s 320 \
+  > output/ie_campaign_01_console.log 2>&1 &
+```
+
+This runs in the background and writes the console output to `output/<TASK>_campaign_01_console.log`. (Alternatively run the same command inside `tmux` or `screen`.) Do not edit source, configs or inputs while it runs. `--workers 2` is the documented setting; [Manual §8.1 — Choose a campaign directory and settings](PIPELINE_MANUAL.md#manual-section-8-topic-1) explains each campaign option.
 
 ### 10.2 Monitor progress from another terminal
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
-tail -n 40 -f output/vv_campaign_01/campaign.log
+tail -n 40 -f output/<TASK>_campaign_01/campaign.log
 ```
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
 pgrep -af run_task_campaign.py
-tail -n 20 output/vv_campaign_01_console.log
-ls -lt output/vv_campaign_01 | head
-ls -lt output/vv_campaign_01/logs | head
+tail -n 20 output/<TASK>_campaign_01_console.log
+ls -lt output/<TASK>_campaign_01 | head
+ls -lt output/<TASK>_campaign_01/logs | head
 ```
 
 To poll automatically every minute (stop with `Ctrl+C`; this does not affect the campaign):
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
-watch -n 60 'tail -n 8 output/vv_campaign_01/campaign.log; echo; ls -lt output/vv_campaign_01 | head -5'
+watch -n 60 'tail -n 8 output/<TASK>_campaign_01/campaign.log; echo; ls -lt output/<TASK>_campaign_01 | head -5'
 ```
 
 When the process has ended, inspect the final result:
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer"
-/usr/bin/python3 -m json.tool output/vv_campaign_01/campaign_summary.json
+/usr/bin/python3 -m json.tool output/<TASK>_campaign_01/campaign_summary.json
 ```
 
 ### 10.3 Interrupted? Resume
 
-If the machine rebooted or the process stopped, run the **identical** command (same campaign folder, same inputs, same sourced environment) again; do not rename the folder. [Manual §8.6](PIPELINE_MANUAL.md#manual-section-8-topic-6) describes resuming.
+If the machine rebooted or the process stopped, run the **identical** command (same campaign folder, same inputs, same sourced environment) again; do not rename the folder. [Manual §8.6 — Resume an interrupted campaign](PIPELINE_MANUAL.md#manual-section-8-topic-6) describes resuming.
 
 ### 10.4 Review, export and replay
 
 When the summary says `complete` with ranked designs, repeat Steps 7–9 with the full-campaign names:
 
+**General form (review):**
+
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control/optimizer" &&
 /usr/bin/python3 visualizers/visualize_campaign_results.py \
-  output/vv_campaign_01 output/vv_campaign_01_review --top 5
+  output/<TASK>_campaign_01 output/<TASK>_campaign_01_review --top 5
 ```
+
+**General form (export):**
 
 ```bash
 cd "$HOME/ros2_ws/src/kuka-knee-task-optimization-nullspace-control" &&
 /usr/bin/python3 scripts/export_selected_knee_plan.py \
-  --campaign-dir optimizer/output/vv_campaign_01 \
-  --manifest optimizer/output/vv_campaign_01_review/controller_test_manifest.json \
+  --campaign-dir optimizer/output/<TASK>_campaign_01 \
+  --manifest optimizer/output/<TASK>_campaign_01_review/controller_test_manifest.json \
   --rank 1 --rate 50 \
-  --output-dir optimizer/output/selected_plans/vv_campaign_01_rank1 &&
-/usr/bin/python3 -m json.tool optimizer/output/selected_plans/vv_campaign_01_rank1/validation_report.json
+  --output-dir optimizer/output/selected_plans/<TASK>_campaign_01_rank1 &&
+/usr/bin/python3 -m json.tool optimizer/output/selected_plans/<TASK>_campaign_01_rank1/validation_report.json
 ```
 
-Choose the rank you reviewed, not automatically rank 1; then use `--plan-dir optimizer/output/selected_plans/vv_campaign_01_rank1` in Step 8 and Step 9. A large campaign can end without an eligible winner (Step 6 table).
+Choose the rank you reviewed, not automatically rank 1; then use `--plan-dir optimizer/output/selected_plans/<TASK>_campaign_01_rank1` in Step 8 and Step 9. A large campaign can end without an eligible winner (Step 6 table).
 
 ## 11. Quick troubleshooting
 
@@ -563,21 +777,6 @@ Choose the rank you reviewed, not automatically rank 1; then use `--plan-dir opt
 | `Controller registration OK` missing | Step 2.3 patch did not apply or the build did not pick it up; re-check before launching Gazebo |
 | Finalization says axis validation failed (about 90°) | Wrong `--moment-axis` for that task (VV `y`, IE `x`); confirm `task_id` in the compiled `report.json` |
 | `output directory already exists` | Intentional. Choose a new name and use it consistently downstream |
-| Campaign finished but nothing to export | Read `status` (Step 6 table); do not relax eligibility. [Manual §9.4](PIPELINE_MANUAL.md#manual-section-9-topic-4) |
+| Campaign finished but nothing to export | Read `status` (Step 6 table); do not relax eligibility. [Manual §9.4 — Inspect a campaign with no eligible winner](PIPELINE_MANUAL.md#manual-section-9-topic-4) |
 | Gazebo initialization times out | Shut down the launch, relaunch, retry (Step 8.3) |
-| Something else | [Manual §15.2](PIPELINE_MANUAL.md#manual-section-15-topic-2) lists common problems with causes |
-
-## 12. Record what you ran
-
-For a reproducible record after a validated run, from the workspace root:
-
-```bash
-cd "$HOME/ros2_ws" &&
-vcs export --exact src > "$HOME/kuka_workspace_repositories.repos" &&
-git -C src/lbr_fri_ros2_stack diff --binary > "$HOME/kuka_stack_local_changes.patch" &&
-git -C src/lbr_impedance_control diff --binary > "$HOME/kuka_controller_local_changes.patch" &&
-/usr/bin/python3 -m pip list > "$HOME/kuka_system_python_packages.txt" &&
-dpkg-query -W 'ros-jazzy-*' > "$HOME/kuka_ros_packages.txt"
-```
-
-Also keep the exact OpenSim model, any untracked patches and the run, plan and analysis folders together (a Git diff does not capture them). This guide was checked against the repository, the manual and the upstream instructions, and its commands have been exercised piecewise during setup. It has not been run end to end on a clean machine.
+| Something else | [Manual §15.2 — Common problems](PIPELINE_MANUAL.md#manual-section-15-topic-2) lists common problems with causes |
