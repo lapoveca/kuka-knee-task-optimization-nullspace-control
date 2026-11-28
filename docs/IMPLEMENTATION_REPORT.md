@@ -164,9 +164,9 @@ The amplitudes are the tabulated source values multiplied by `angle_multiplier` 
 
 At each station the active coordinate follows the same pattern, then a transfer moves the knee to the next station with no load requirement:
 
-$$
+```math
 \text{neutral} \rightarrow \text{positive peak} \rightarrow \text{neutral} \rightarrow \text{negative peak} \rightarrow \text{neutral}
-$$
+```
 
 The positive and negative labels (varus/valgus, internal/external) are interface conventions recorded in the specification. For IE, the specification states that the physical sign mapping was not independently revalidated.
 
@@ -180,63 +180,65 @@ The positive and negative labels (varus/valgus, internal/external) are interface
 
 ### Time profile
 
-Every phase moves the coordinate vector from $q_s$ to $q_e$ in time $T$ with a quintic profile. With normalized time $f = (t - t_0)/T \in [0,1]$:
+Every phase moves the coordinate vector from $`q_s`$ to $`q_e`$ in time $`T`$ with a quintic profile. With normalized time $`f = (t - t_0)/T \in [0,1]`$:
 
-$$
-s(f) = 10f^{3} - 15f^{4} + 6f^{5}, \qquad q(t) = q_s + (q_e - q_s)\,s(f)
-$$
+```math
+s(f) = 10f^{3} - 15f^{4} + 6f^{5}, \qquad q(t) = q_s + (q_e - q_s) s(f)
+```
 
-$$
-\dot q(t) = (q_e - q_s)\,\frac{s'(f)}{T}, \qquad
-\ddot q(t) = (q_e - q_s)\,\frac{s''(f)}{T^{2}}
-$$
+```math
+\dot q(t) = (q_e - q_s) \frac{s'(f)}{T}, \qquad
+\ddot q(t) = (q_e - q_s) \frac{s''(f)}{T^{2}}
+```
 
-with $s'(f) = 30f^{2} - 60f^{3} + 30f^{4}$ and $s''(f) = 60f - 180f^{2} + 120f^{3}$. The profile has $s(0)=0$, $s(1)=1$ and zero first and second derivatives at both ends, so the coordinate schedule has continuous velocity and acceleration across phase boundaries and reaches each neutral and peak pose with zero velocity and acceleration. No separate dwell interval is inserted. Each phase is sampled at no more than `max_sample_dt_s` (0.5 s), and neighbouring phases share their boundary sample.
+with $`s'(f) = 30f^{2} - 60f^{3} + 30f^{4}`$ and $`s''(f) = 60f - 180f^{2} + 120f^{3}`$. The profile has $`s(0)=0`$, $`s(1)=1`$ and zero first and second derivatives at both ends, so the coordinate schedule has continuous velocity and acceleration across phase boundaries and reaches each neutral and peak pose with zero velocity and acceleration. No separate dwell interval is inserted. Each phase is sampled at no more than `max_sample_dt_s` (0.5 s), and neighbouring phases share their boundary sample.
 
 For the two shipped tasks this yields 24 phases (4 per station, 4 transfers), a duration of 320 s and 641 samples, matching [Manual §4.2](PIPELINE_MANUAL.md#manual-section-4-topic-2).
 
 ### Knee poses
 
-For each sample, OpenSim assembles the model at the scheduled coordinates, and the compiler records the ground-frame poses of the tibia ($X_{GT}$) and femur ($X_{GF}$). The femur must not move. The motion that matters for the task is the tibia pose in the femur frame:
+For each sample, OpenSim assembles the model at the scheduled coordinates, and the compiler records the ground-frame poses of the tibia ($`X_{GT}`$) and femur ($`X_{GF}`$). The femur must not move. The motion that matters for the task is the tibia pose in the femur frame:
 
-$$
-X_{FT}(t) = X_{GF}(0)^{-1}\,X_{GT}(t)
-$$
+```math
+X_{FT}(t) = X_{GF}(0)^{-1} X_{GT}(t)
+```
 
 The compiler rejects, rather than clips, any schedule that leaves the coordinate range of the model, and it checks the model file against the SHA-256 hash stored in the specification.
 
 ### Axis probes
 
-To decide in which direction the required moment acts, the compiler estimates, at every neutral station pose, how the tibia rotates per unit change of each of the two non-flexion coordinates. It perturbs the coordinate by $\pm\varepsilon$ ($\varepsilon = 10^{-5}$ rad) and forms a central difference:
+To decide in which direction the required moment acts, the compiler estimates, at every neutral station pose, how the tibia rotates per unit change of each of the two non-flexion coordinates. It perturbs the coordinate by $`\pm\varepsilon`$ ($`\varepsilon = 10^{-5}`$ rad) and forms a central difference:
 
-$$
-\omega_T = R_T^{\top}\,\frac{\operatorname{Log}\!\left(R_{+}R_{-}^{\top}\right)}{2\varepsilon}
-$$
+```math
+\omega_T = R_T^{\top} \frac{\mathrm{Log} \left(R_{+}R_{-}^{\top}\right)}{2\varepsilon}
+```
 
-Here $R_T$ is the tibia rotation at the unperturbed pose, $R_{\pm}$ the tibia rotations at the perturbed poses, and $\operatorname{Log}$ the rotation-vector map. $\omega_T$ is the angular velocity per unit coordinate change expressed in the tibia frame. For the shipped specifications it is close to $(0,1,0)$ for VV and $(1,0,0)$ for IE ([Manual §4.3](PIPELINE_MANUAL.md#manual-section-4-topic-3)). These probes are written to `coordinate_axis_probe.json` and are used by the operator to choose the `--moment-axis` argument of the next step.
+Here $`R_T`$ is the tibia rotation at the unperturbed pose, $`R_{\pm}`$ the tibia rotations at the perturbed poses, and $`\mathrm{Log}`$ the rotation-vector map. $`\omega_T`$ is the angular velocity per unit coordinate change expressed in the tibia frame. For the shipped specifications it is close to $`(0,1,0)`$ for VV and $`(1,0,0)`$ for IE ([Manual §4.3](PIPELINE_MANUAL.md#manual-section-4-topic-3)). These probes are written to `coordinate_axis_probe.json` and are used by the operator to choose the `--moment-axis` argument of the next step.
 
-*Outputs:* `motion_arrays.npz` (time, coordinates, rates, accelerations, $X_{GT}$, $X_{GF}$, $X_{FT}$), `phases.json`, `coordinate_axis_probe.json`, `motion_spec_resolved.json`, `report.json` (status `motion_compilation_PASS`, `optimizer_ready: false`).
+*Outputs:* `motion_arrays.npz` (time, coordinates, rates, accelerations, $`X_{GT}`$, $`X_{GF}`$, $`X_{FT}`$), `phases.json`, `coordinate_axis_probe.json`, `motion_spec_resolved.json`, `report.json` (status `motion_compilation_PASS`, `optimizer_ready: false`).
 
 ## 3.4 Envelope finalization
 
 ### Axis validation
 
-The operator selects the moment axis $m \in \{e_x, e_y, e_z\}$ in the tibia frame. The finalizer then repeats the probe of §3.3 at **every** saved sample for the active coordinate and requires the rotation axis $\omega_{T,k}$ to coincide with $m$:
+The operator selects the moment axis $`m \in \{e_x, e_y, e_z\}`$ in the tibia frame. The finalizer then repeats the probe of §3.3 at **every** saved sample for the active coordinate and requires the rotation axis $`\omega_{T,k}`$ to coincide with $`m`$:
 
-$$
-\theta_k = \arccos\!\left(\frac{\omega_{T,k}\cdot m}{\lVert\omega_{T,k}\rVert}\right)
-$$
+```math
+\theta_k = \arccos \left(\frac{\omega_{T,k}\cdot m}{\lVert\omega_{T,k}\rVert}\right)
+```
 
-The build fails unless the largest $\theta_k$ is at most $0.01^{\circ}$, the norm $\lVert\omega_{T,k}\rVert$ is within $10^{-5}$ of 1, and the OpenSim poses reproduce the saved ones to $10^{-8}$. Because the test is signed, the opposite direction of the axis also fails. The check verifies approximate alignment for virtual work: a moment $M m$ gives $\delta W=M(m\cdot\omega_T)\,\delta q\approx M\,\delta q$ for a small active-coordinate change $\delta q$. The approximation is limited by the axis and norm tolerances.
+The build fails unless the largest $`\theta_k`$ is at most $`0.01^{\circ}`$, the norm $`\lVert\omega_{T,k}\rVert`$ is within $`10^{-5}`$ of 1, and the OpenSim poses reproduce the saved ones to $`10^{-8}`$. Because the test is signed, the opposite direction of the axis also fails. The check verifies approximate alignment for virtual work: a moment $`M m`$ gives $`\delta W=M(m\cdot\omega_T) \delta q\approx M \delta q`$ for a small active-coordinate change $`\delta q`$. The approximation is limited by the axis and norm tolerances.
 
 ### Moment cases
 
-Two alternative requirements are stored in the order $[F_x, F_y, F_z, M_x, M_y, M_z]$, expressed in the tibia frame about its origin, as the action of the robot on the tibia:
+Two alternative requirements are stored in the order $`[F_x, F_y, F_z, M_x, M_y, M_z]`$, expressed in the tibia frame about its origin, as the action of the robot on the tibia:
 
-$$
-w_0 = \begin{bmatrix} \mathbf{0}_{3} \\ -M\,m \end{bmatrix}, \qquad
-w_1 = \begin{bmatrix} \mathbf{0}_{3} \\ +M\,m \end{bmatrix}
-$$
+```math
+w_0 = \begin{bmatrix} \mathbf{0}_{3} \\
+ -M m \end{bmatrix}, \qquad
+w_1 = \begin{bmatrix} \mathbf{0}_{3} \\
+ +M m \end{bmatrix}
+```
 
 Case 0 belongs to the negative direction of the active coordinate and case 1 to the positive direction. They are **alternatives**, not simultaneous loads, and they are nominal capacity requirements, not commanded forces. [Manual §3.8](PIPELINE_MANUAL.md#manual-section-3-topic-9)
 
@@ -246,7 +248,7 @@ Each phase is stored with the cases it activates and with tracking tolerances. A
 
 ### Provenance
 
-`task.json` stores the hashes of the model, of the compiled motion and of `task_arrays.npz`. The reader verifies the last one at load time, so modified arrays are rejected. Outputs: `task.json`, `task_arrays.npz` (time, $X_{FT}$, coordinates, wrench cases, activation mask, femur reference), `validation_report.json` (status `envelope_build_PASS`) and `task_validation.png`; see [Manual §5.2](PIPELINE_MANUAL.md#manual-section-5-topic-2).
+`task.json` stores the hashes of the model, of the compiled motion and of `task_arrays.npz`. The reader verifies the last one at load time, so modified arrays are rejected. Outputs: `task.json`, `task_arrays.npz` (time, $`X_{FT}`$, coordinates, wrench cases, activation mask, femur reference), `validation_report.json` (status `envelope_build_PASS`) and `task_validation.png`; see [Manual §5.2](PIPELINE_MANUAL.md#manual-section-5-topic-2).
 
 ## 3.5 Envelope reader
 
@@ -254,18 +256,18 @@ Each phase is stored with the cases it activates and with tracking tolerances. A
 
 | Method | Purpose |
 |---|---|
-| `pose_at(t)` | tibia pose $X_{FT}(t)$: linear interpolation of position, spherical linear interpolation (Slerp) of rotation |
+| `pose_at(t)` | tibia pose $`X_{FT}(t)`$: linear interpolation of position, spherical linear interpolation (Slerp) of rotation |
 | `required_ee(t, X_BF, A)` | end-effector pose required for a given placement and attachment |
-| `case_indices(t)`, `groups_at(t)`, `phases_at(t)` | active load cases, station groups and phases at time $t$ |
+| `case_indices(t)`, `groups_at(t)`, `phases_at(t)` | active load cases, station groups and phases at time $`t`$ |
 | `tolerances(t)` | applicable position and orientation tolerances |
 | `planning_times(stride)` | sample times for planning: a regular grid plus every phase boundary |
-| `wrench_about_tibia_origin_for_case(i, attachment)` | wrench of case $i$ about the tibia origin |
+| `wrench_about_tibia_origin_for_case(i, attachment)` | wrench of case $`i`$ about the tibia origin |
 
-The required end-effector pose follows from the robot base pose of the femur frame, $X_{BF}$, the task pose, and the attachment transform $A = X_{ET}$ (tibia pose in the end-effector frame):
+The required end-effector pose follows from the robot base pose of the femur frame, $`X_{BF}`$, the task pose, and the attachment transform $`A = X_{ET}`$ (tibia pose in the end-effector frame):
 
-$$
-X_{BE}(t) = X_{BF}\,X_{FT}(t)\,A^{-1}, \qquad X_{BT}(t) = X_{BF}\,X_{FT}(t)
-$$
+```math
+X_{BE}(t) = X_{BF} X_{FT}(t) A^{-1}, \qquad X_{BT}(t) = X_{BF} X_{FT}(t)
+```
 
 This is the relation used again by the exporter and the analyzer ([Manual §11.5](PIPELINE_MANUAL.md#manual-section-11-topic-5)).
 
@@ -288,45 +290,48 @@ The envelope is a kinematic and nominal-load description. It does not establish 
 
 This chapter covers the geometric and mechanical building blocks that connect the knee task of Chapter 3 to the robot: the frame conventions, the tibia and attachment model, the robot kinematics, the mapping from task wrenches to joint torques, the scalar capability measure, and the collision model. The optimizer stages of Chapters 5–7 are built almost entirely from these pieces.
 
-Four frames are used throughout: the robot base $B$ (`lbr_link_0`), the end effector $E$ (`lbr_link_ee`), the femur frame $F$ (fixed in the base frame for a given design), and the tibia frame $T$. A design consists of a placement $X_{BF}$ and an attachment $A = X_{ET}$. For a task time $t$, the robot must satisfy a kinematic loop:
+Four frames are used throughout: the robot base $`B`$ (`lbr_link_0`), the end effector $`E`$ (`lbr_link_ee`), the femur frame $`F`$ (fixed in the base frame for a given design), and the tibia frame $`T`$. A design consists of a placement $`X_{BF}`$ and an attachment $`A = X_{ET}`$. For a task time $`t`$, the robot must satisfy a kinematic loop:
 
-$$
-X_{BE}(q)\,A \;=\; X_{BF}\,X_{FT}(t)
-$$
+```math
+X_{BE}(q) A  =  X_{BF} X_{FT}(t)
+```
 
-where $X_{BE}(q)$ is the forward kinematics of the robot at joint vector $q$ and $X_{FT}(t)$ comes from the task envelope. Solving this equation for $q$ at selected times is the inverse-kinematics problem that screening and evaluation address later.
+where $`X_{BE}(q)`$ is the forward kinematics of the robot at joint vector $`q`$ and $`X_{FT}(t)`$ comes from the task envelope. Solving this equation for $`q`$ at selected times is the inverse-kinematics problem that screening and evaluation address later.
 
 <p align="center">
   <img src="figures/frame_loop.png" width="520" alt="Kinematic loop between robot base, end effector, femur frame and tibia frame">
 </p>
 
-*Figure 4.1. Frames and transforms of a design. $X_{BF}$ and $A$ are the design variables; $X_{BE}(q)$ is the robot; $X_{FT}(t)$ is the task.*
+*Figure 4.1. Frames and transforms of a design. $`X_{BF}`$ and $`A`$ are the design variables; $`X_{BE}(q)`$ is the robot; $`X_{FT}(t)`$ is the task.*
 
 *Source files:* [`transforms.py`](../optimizer/transforms.py), [`attachment.py`](../optimizer/attachment.py), [`robot_model.py`](../optimizer/robot_model.py), [`tibia_task_map.py`](../optimizer/tibia_task_map.py), [`wrench_margin.py`](../optimizer/wrench_margin.py), [`tibia_collision.py`](../optimizer/tibia_collision.py), [`workspace.py`](../optimizer/workspace.py), [`physical_model.json`](../optimizer/configs/physical_model.json).
 
 ## 4.2 Transform conventions
 
-[`transforms.py`](../optimizer/transforms.py) fixes the conventions used by all modules. A homogeneous transform $X_{AC}$ maps coordinates expressed in frame $C$ into frame $A$:
+[`transforms.py`](../optimizer/transforms.py) fixes the conventions used by all modules. A homogeneous transform $`X_{AC}`$ maps coordinates expressed in frame $`C`$ into frame $`A`$:
 
-$$
-\begin{bmatrix}p_A\\1\end{bmatrix} = X_{AC}\begin{bmatrix}p_C\\1\end{bmatrix}, \qquad X_{AC}X_{CD} = X_{AD}, \qquad
-X_{AC}^{-1} = \begin{bmatrix} R^{\top} & -R^{\top}p \\ 0 & 1 \end{bmatrix}
-$$
+```math
+\begin{bmatrix}p_A\\
+1\end{bmatrix} = X_{AC}\begin{bmatrix}p_C\\
+1\end{bmatrix}, \qquad X_{AC}X_{CD} = X_{AD}, \qquad
+X_{AC}^{-1} = \begin{bmatrix} R^{\top} & -R^{\top}p \\
+ 0 & 1 \end{bmatrix}
+```
 
-Twists are ordered `[linear; angular]` and wrenches `[force; moment]`. A twist and a wrench are only paired when they refer to the same point and are expressed in the same frame. The module provides validation of rigid transforms (orthogonal rotation, determinant one, last row $[0,0,0,1]$), inversion, composition, and helpers that rotate or shift the reference point of twists and wrenches. It contains no robot, OpenSim or optimization code.
+Twists are ordered `[linear; angular]` and wrenches `[force; moment]`. A twist and a wrench are only paired when they refer to the same point and are expressed in the same frame. The module provides validation of rigid transforms (orthogonal rotation, determinant one, last row $`[0,0,0,1]`$), inversion, composition, and helpers that rotate or shift the reference point of twists and wrenches. It contains no robot, OpenSim or optimization code.
 
 ## 4.3 Tibia and attachment model
 
-The tibia is modelled as a cylinder of radius 0.03 m and length 0.31 m whose axis is the tibia $x$ axis, with its ends at $x_T = 0$ (knee end) and $x_T = 0.31$ m (distal end). $+x_T$ points distally. These dimensions, the attachment offsets and the collision allowance are read from [`physical_model.json`](../optimizer/configs/physical_model.json); [`attachment.py`](../optimizer/attachment.py) falls back to built-in defaults with the same values if that file is missing or is not valid JSON ([Manual §6.2](PIPELINE_MANUAL.md#manual-section-6-topic-2)).
+The tibia is modelled as a cylinder of radius 0.03 m and length 0.31 m whose axis is the tibia $`x`$ axis, with its ends at $`x_T = 0`$ (knee end) and $`x_T = 0.31`$ m (distal end). $`+x_T`$ points distally. These dimensions, the attachment offsets and the collision allowance are read from [`physical_model.json`](../optimizer/configs/physical_model.json); [`attachment.py`](../optimizer/attachment.py) falls back to built-in defaults with the same values if that file is missing or is not valid JSON ([Manual §6.2](PIPELINE_MANUAL.md#manual-section-6-topic-2)).
 
-The end-effector frame $E$ has $+z_E$ as the mounting (approach) direction. Attachments are discrete: nine candidates, indexed deterministically, with no preferred one.
+The end-effector frame $`E`$ has $`+z_E`$ as the mounting (approach) direction. Attachments are discrete: nine candidates, indexed deterministically, with no preferred one.
 
-| Attachment | Origin in $T$ (m) | $+z_E$ direction |
+| Attachment | Origin in $`T`$ (m) | $`+z_E`$ direction |
 |---|---|---|
-| `axial_inline` | $(0.31,\ 0,\ 0)$ | toward the knee, along $-x_T$ |
-| `peripheral_00` … `peripheral_07` | $(0.28,\ 0.03\cos\theta_k,\ 0.03\sin\theta_k)$ | radially inward toward the cylinder axis |
+| `axial_inline` | $`(0.31,\ 0,\ 0)`$ | toward the knee, along $`-x_T`$ |
+| `peripheral_00` … `peripheral_07` | $`(0.28,\ 0.03\cos\theta_k,\ 0.03\sin\theta_k)`$ | radially inward toward the cylinder axis |
 
-with $\theta_k = 45^{\circ}\,k$, $k = 0,\dots,7$, measured from $+y_T$ toward $+z_T$. Since the radial offset equals the cylinder radius, the peripheral origins lie on the cylinder surface, 0.03 m from the distal end; the axial origin lies on the axis at the distal end. In every peripheral mount the $+x_E$ and $+x_T$ axes are aligned. All nine rotation blocks are proper rotations; the axial $+z_E$ is $180^{\circ}$ from $+x_T$, and the eight peripheral $+z_E$ point exactly inward, $90^{\circ}$ from $+x_T$.
+with $`\theta_k = 45^{\circ} k`$, $`k = 0,\dots,7`$, measured from $`+y_T`$ toward $`+z_T`$. Since the radial offset equals the cylinder radius, the peripheral origins lie on the cylinder surface, 0.03 m from the distal end; the axial origin lies on the axis at the distal end. In every peripheral mount the $`+x_E`$ and $`+x_T`$ axes are aligned. All nine rotation blocks are proper rotations; the axial $`+z_E`$ is $`180^{\circ}`$ from $`+x_T`$, and the eight peripheral $`+z_E`$ point exactly inward, $`90^{\circ}`$ from $`+x_T`$.
 
 <p align="center">
   <img src="figures/tibia_attachments_3d.png" width="480" alt="Simplified tibia and attachment geometry">
@@ -334,90 +339,102 @@ with $\theta_k = 45^{\circ}\,k$, $k = 0,\dots,7$, measured from $+y_T$ toward $+
 
 *Figure 4.2. Tibia cylinder and the nine attachment origins and approach directions ([Manual §7.2](PIPELINE_MANUAL.md#manual-section-7-topic-2)).*
 
-The module stores each attachment as $A = X_{ET} = X_{TE}^{-1}$ and offers conversions in both directions (`attachment_to_xte`, `xte_to_attachment`), the catalogue (`make_attachment_catalog`), and the required end-effector pose for a given tibia pose (`required_ee_transform`, $X_{BE} = X_{BT}X_{TE}$).
+The module stores each attachment as $`A = X_{ET} = X_{TE}^{-1}`$ and offers conversions in both directions (`attachment_to_xte`, `xte_to_attachment`), the catalogue (`make_attachment_catalog`), and the required end-effector pose for a given tibia pose (`required_ee_transform`, $`X_{BE} = X_{BT}X_{TE}`$).
 
 A wrench defined at the attachment origin is referred to the tibia origin by `attachment_origin_wrench_about_tibia`:
 
-$$
+```math
 F_T = F, \qquad M_T = M_A + p_A \times F
-$$
+```
 
-where $p_A$ is the attachment origin in $T$ and $M_A$ the moment at the attachment. It follows from equating the power of the wrench at the attachment with its power at the tibia origin, $F\cdot(v_T + \omega\times p_A) + M_A\cdot\omega = F\cdot v_T + M_T\cdot\omega$, for any twist. This function is what the envelope reader uses for its attachment-origin loading models (Chapter 3).
+where $`p_A`$ is the attachment origin in $`T`$ and $`M_A`$ the moment at the attachment. It follows from equating the power of the wrench at the attachment with its power at the tibia origin, $`F\cdot(v_T + \omega\times p_A) + M_A\cdot\omega = F\cdot v_T + M_T\cdot\omega`$, for any twist. This function is what the envelope reader uses for its attachment-origin loading models (Chapter 3).
 
 ## 4.4 Robot kinematics
 
 [`RobotModel`](../optimizer/robot_model.py) is a kinematics-only adapter around the Pinocchio library for the fixed-base LBR Med 14, built from [`models/med14_runtime.urdf`](../optimizer/models/med14_runtime.urdf). It does not use ROS, meshes, dynamics or collision, and it provides:
 
 - joint ordering `lbr_A1`…`lbr_A7`, with position, velocity and effort limits read from the URDF;
-- `fk_ee(q)`, the pose $X_{BE}$ of `lbr_link_ee` in the base frame, and `frame_poses(q)` for the chain `lbr_link_0`…`lbr_link_7`, `lbr_link_ee`;
-- `jacobian_ee(q)`, the $6\times 7$ Jacobian of the end-effector origin with rows `[linear; angular]` in base axes;
+- `fk_ee(q)`, the pose $`X_{BE}`$ of `lbr_link_ee` in the base frame, and `frame_poses(q)` for the chain `lbr_link_0`…`lbr_link_7`, `lbr_link_ee`;
+- `jacobian_ee(q)`, the $`6\times 7`$ Jacobian of the end-effector origin with rows `[linear; angular]` in base axes;
 - `validation_configurations`, a seeded set of interior test configurations.
 
 The joint limits come from the URDF. The URDF itself was generated from the `lbr_ros2_control` description of the Med 14 and also carries Gazebo and `ros2_control` sections, which the optimizer does not use. The fixed chain runs from `lbr_link_0` through seven revolute joints to the fixed end-effector frame `lbr_link_ee`, 0.035 m beyond `lbr_link_7`.
 
 | Joint | Axis in the joint frame | Position limit | Velocity limit | Effort in URDF |
 |---|---|---|---|---|
-| `lbr_A1` | $z$ | ±169° | 85°/s | 200 Nm |
-| `lbr_A2` | $y$ | ±119° | 85°/s | 200 Nm |
-| `lbr_A3` | $z$ | ±169° | 100°/s | 200 Nm |
-| `lbr_A4` | $-y$ | ±119° | 75°/s | 200 Nm |
-| `lbr_A5` | $z$ | ±169° | 130°/s | 200 Nm |
-| `lbr_A6` | $y$ | ±119° | 135°/s | 200 Nm |
-| `lbr_A7` | $z$ | ±174° | 135°/s | 200 Nm |
+| `lbr_A1` | $`z`$ | ±169° | 85°/s | 200 Nm |
+| `lbr_A2` | $`y`$ | ±119° | 85°/s | 200 Nm |
+| `lbr_A3` | $`z`$ | ±169° | 100°/s | 200 Nm |
+| `lbr_A4` | $`-y`$ | ±119° | 75°/s | 200 Nm |
+| `lbr_A5` | $`z`$ | ±169° | 130°/s | 200 Nm |
+| `lbr_A6` | $`y`$ | ±119° | 135°/s | 200 Nm |
+| `lbr_A7` | $`z`$ | ±174° | 135°/s | 200 Nm |
 
 The constructor verifies the SHA-256 hash of the URDF against an audited value and refuses to run on a different file, with the instruction to review and version the model instead of bypassing the check. It also verifies that the model has seven independent bounded revolute joints in the expected topology. Configurations outside the URDF position limits are rejected. A `RobotModel` owns mutable Pinocchio data and must be used serially.
 
 ## 4.5 Task wrenches and joint torques
 
-[`TibiaTaskMap`](../optimizer/tibia_task_map.py) combines the robot with one attachment $A$. It evaluates, at any joint vector $q$:
+[`TibiaTaskMap`](../optimizer/tibia_task_map.py) combines the robot with one attachment $`A`$. It evaluates, at any joint vector $`q`$:
 
-- the tibia pose $X_{BT} = X_{BE}A$;
-- the Jacobian of the tibia origin. With $r$ the vector from the end-effector origin to the tibia origin, expressed in the base frame ($r = R_{BE}\,p_{ET}$ with $p_{ET}$ the translation of $A$), the linear velocity of the tibia origin is $v_T = v_E + \omega\times r$, so
+- the tibia pose $`X_{BT} = X_{BE}A`$;
+- the Jacobian of the tibia origin. With $`r`$ the vector from the end-effector origin to the tibia origin, expressed in the base frame ($`r = R_{BE} p_{ET}`$ with $`p_{ET}`$ the translation of $`A`$), the linear velocity of the tibia origin is $`v_T = v_E + \omega\times r`$, so
 
-$$
+```math
 J_{v,T} = J_{v,E} - [r]_{\times} J_{\omega}, \qquad J_{\omega,T} = J_{\omega}
-$$
+```
 
-and, rotated into the tibia axes, $J_T = \operatorname{diag}(R_{BT}^{\top}, R_{BT}^{\top})\,[J_{v,T};\,J_{\omega,T}]$ (`jacobian_tibia`);
-- the joint torques that realize a robot-on-tibia wrench $w$ expressed in $T$ about the tibia origin:
+and, rotated into the tibia axes (`jacobian_tibia`),
 
-$$
-\tau_{\text{task}}(q) = J_T(q)^{\top}\,w
-$$
+```math
+J_T =
+\begin{bmatrix}
+R_{BT}^{\top} & 0 \\
+0 & R_{BT}^{\top}
+\end{bmatrix}
+\begin{bmatrix}
+J_{v,T} \\
+J_{\omega,T}
+\end{bmatrix}.
+```
+- the joint torques that realize a robot-on-tibia wrench $`w`$ expressed in $`T`$ about the tibia origin:
+
+```math
+\tau_{\text{task}}(q) = J_T(q)^{\top} w
+```
 
 (`torque_for_wrench`). This is the torque required for the task wrench only; gravity, inertia and friction are excluded, as the source states. A measured environment-on-robot wrench has the opposite sign and must be converted before use.
 
 ## 4.6 Capability measure
 
-For a given configuration, the optimizer asks how large a multiple of the required wrench the joints can produce. [`wrench_margin.py`](../optimizer/wrench_margin.py) answers this for a torque vector $a = J_T^{\top} w_{\text{req}}$ (torque per unit requirement), lower and upper joint torque bounds $\ell, u$, and an optional torque bias $b$. It finds the scalar load factor $\lambda \ge 0$ such that
+For a given configuration, the optimizer asks how large a multiple of the required wrench the joints can produce. [`wrench_margin.py`](../optimizer/wrench_margin.py) answers this for a torque vector $`a = J_T^{\top} w_{\text{req}}`$ (torque per unit requirement), lower and upper joint torque bounds $`\ell, u`$, and an optional torque bias $`b`$. It finds the scalar load factor $`\lambda \ge 0`$ such that
 
-$$
-\ell \;\le\; b + \lambda\,a \;\le\; u \quad \text{(componentwise)}
-$$
+```math
+\ell  \le  b + \lambda a  \le  u \quad \text{(componentwise)}
+```
 
-For each joint with $a_i \neq 0$ the admissible $\lambda$ is the interval between $(\ell_i - b_i)/a_i$ and $(u_i - b_i)/a_i$; for $a_i = 0$ the bias alone must lie within the bounds. The feasible set is the intersection of these intervals with $[0,\infty)$, giving $\lambda_{\min}$ and $\lambda_{\max}$. With zero bias and a requirement $w_{\text{req}}$ equal to the task wrench, $\lambda_{\max} \ge 1$ means the nominal requirement lies within the torque bounds. The bounds themselves belong to the configuration of Chapter 6.
+For each joint with $`a_i \neq 0`$ the admissible $`\lambda`$ is the interval between $`(\ell_i - b_i)/a_i`$ and $`(u_i - b_i)/a_i`$; for $`a_i = 0`$ the bias alone must lie within the bounds. The feasible set is the intersection of these intervals with $`[0,\infty)`$, giving $`\lambda_{\min}`$ and $`\lambda_{\max}`$. With zero bias and a requirement $`w_{\text{req}}`$ equal to the task wrench, $`\lambda_{\max} \ge 1`$ means the nominal requirement lies within the torque bounds. The bounds themselves belong to the configuration of Chapter 6.
 
-`checked_margin` solves the problem twice with independent methods, the closed-form interval intersection above (`interval_margin`) and two linear programs for $\lambda_{\min}$ and $\lambda_{\max}$ (`lp_margin`, via SciPy), and raises an error if status or endpoints disagree. It returns the status (`finite`, `unbounded`, `infeasible`), the endpoints, flags for bias and requirement feasibility, and the joints and bounds that limit $\lambda_{\max}$. If the bias itself is infeasible, the result notes that $\lambda_{\min}$ and the direct feasibility flag must be used rather than $\lambda_{\max}\ge 1$ alone.
+`checked_margin` solves the problem twice with independent methods, the closed-form interval intersection above (`interval_margin`) and two linear programs for $`\lambda_{\min}`$ and $`\lambda_{\max}`$ (`lp_margin`, via SciPy), and raises an error if status or endpoints disagree. It returns the status (`finite`, `unbounded`, `infeasible`), the endpoints, flags for bias and requirement feasibility, and the joints and bounds that limit $`\lambda_{\max}`$. If the bias itself is infeasible, the result notes that $`\lambda_{\min}`$ and the direct feasibility flag must be used rather than $`\lambda_{\max}\ge 1`$ alone.
 
 ## 4.7 Collision model
 
 [`TibiaCollisionChecker`](../optimizer/tibia_collision.py) tests the robot's collision geometry from the URDF against the tibia cylinder. The cylinder is placed at
 
-$$
-X_{BS} = X_{BE}(q)\,A\,X_{TS}
-$$
+```math
+X_{BS} = X_{BE}(q) A X_{TS}
+```
 
-where $X_{TS}$ maps cylinder coordinates into the tibia frame (cylinder axis to $+x_T$, centre at $x_T = 0.31/2$ m). For every robot geometry the checker computes contact and distance using Coal. For non-interface geometry, contact or distance below the requested clearance is a violation. One geometry named in `physical_model.json` (`lbr_link_7_0`, the collision mesh of the last link, called the interface geometry) is tested against the clearance reduced by an allowance of 0.1 mm, which the manual describes as part of the collision policy rather than a safety clearance ([Manual §6.2](PIPELINE_MANUAL.md#manual-section-6-topic-2)).
+where $`X_{TS}`$ maps cylinder coordinates into the tibia frame (cylinder axis to $`+x_T`$, centre at $`x_T = 0.31/2`$ m). For every robot geometry the checker computes contact and distance using Coal. For non-interface geometry, contact or distance below the requested clearance is a violation. One geometry named in `physical_model.json` (`lbr_link_7_0`, the collision mesh of the last link, called the interface geometry) is tested against the clearance reduced by an allowance of 0.1 mm, which the manual describes as part of the collision policy rather than a safety clearance ([Manual §6.2](PIPELINE_MANUAL.md#manual-section-6-topic-2)).
 
 `check_path` applies this to a saved joint path. It checks every saved node and, if a maximum joint step is given, additional points obtained by linear interpolation in joint space so that no joint moves more than that step between checked points. It reports whether all samples passed, the minimum distance and the worst and first violating samples. The module can also be run on a saved path file. Its scope statement reads "sampled robot URDF geometry versus attached tibia cylinder only". Importing the module requires the ROS workspace to be sourced, because the mesh package location is resolved from `AMENT_PREFIX_PATH` ([Manual §2](PIPELINE_MANUAL.md#manual-section-2)).
 
 ## 4.8 Fixed workspace
 
-[`workspace.py`](../optimizer/workspace.py) defines `FixedWorkspace`, an immutable record of an explicit fixed placement $X_{BG}$ of the OpenSim ground in the robot base frame, together with a mandatory description and a provenance label (`synthetic`, `simulation` or `measured`). Its helper `checked_transform` is also used by the task map.
+[`workspace.py`](../optimizer/workspace.py) defines `FixedWorkspace`, an immutable record of an explicit fixed placement $`X_{BG}`$ of the OpenSim ground in the robot base frame, together with a mandatory description and a provenance label (`synthetic`, `simulation` or `measured`). Its helper `checked_transform` is also used by the task map.
 
 ## 4.9 Design rationale
 
-- **One convention everywhere.** All transforms follow $p_A = X_{AC}p_C$ and the modules in this chapter state which frame and reference point their vectors use, because twists and wrenches are only meaningful with both.
+- **One convention everywhere.** All transforms follow $`p_A = X_{AC}p_C`$ and the modules in this chapter state which frame and reference point their vectors use, because twists and wrenches are only meaningful with both.
 - **Audited robot model.** The robot kinematics refuse an unreviewed URDF, so results are tied to one model.
 - **Two solvers for the capability measure.** The closed-form and LP solutions cross-check each other; a disagreement stops the run instead of producing a plausible but wrong score.
 - **Discrete attachments.** Nine fixed candidates replace a continuous orientation search; none is treated as preferred.
@@ -430,7 +447,7 @@ The tibia is a cylinder and the attachments are simplified mounting points, not 
 
 ## 5.1 Role in the pipeline
 
-Given a task envelope (Chapter 3), the optimizer must propose candidate designs, each a robot-base placement $X_{BF}$ together with one of the nine attachments of Chapter 4, and decide which of them deserve a full evaluation. The campaign separates candidate construction, geometric screening and validation of the evaluation inputs:
+Given a task envelope (Chapter 3), the optimizer must propose candidate designs, each a robot-base placement $`X_{BF}`$ together with one of the nine attachments of Chapter 4, and decide which of them deserve a full evaluation. The campaign separates candidate construction, geometric screening and validation of the evaluation inputs:
 
 | Script | Question it answers | What it does not establish |
 |---|---|---|
@@ -444,7 +461,7 @@ Whole-task evaluation adds connected-motion and fine-grid checks that the pointw
 
 ## 5.2 Placement domain
 
-The placement domain restricts where the origin of the femur reference frame $F$ may lie in the robot base frame `lbr_link_0`. It is a cross: a central square plate of side 0.30 m around the base, which is excluded, and four rectangular arms, `+X`, `-X`, `+Y` and `-Y`, each 0.30 m wide and extending 0.60 m beyond an edge of the plate. For the shipped configuration the `+X` arm covers $0.15 < x \le 0.75$ m and $|y| \le 0.15$ m, and the height satisfies $0 < z \le 1.40$ m. The shape and dimensions follow the mounting space of the laboratory in which the mechanical knee can be built. Boundaries are half-open, so the arms do not overlap and the plate remains excluded. With 35 placements per arm the pool holds $4 \times 35 = 140$ placements and, with nine attachments each, 1260 designs ([Manual §6.4](PIPELINE_MANUAL.md#manual-section-6-topic-4)).
+The placement domain restricts where the origin of the femur reference frame $`F`$ may lie in the robot base frame `lbr_link_0`. It is a cross: a central square plate of side 0.30 m around the base, which is excluded, and four rectangular arms, `+X`, `-X`, `+Y` and `-Y`, each 0.30 m wide and extending 0.60 m beyond an edge of the plate. For the shipped configuration the `+X` arm covers $`0.15 < x \le 0.75`$ m and $`|y| \le 0.15`$ m, and the height satisfies $`0 < z \le 1.40`$ m. The shape and dimensions follow the mounting space of the laboratory in which the mechanical knee can be built. Boundaries are half-open, so the arms do not overlap and the plate remains excluded. With 35 placements per arm the pool holds $`4 \times 35 = 140`$ placements and, with nine attachments each, 1260 designs ([Manual §6.4](PIPELINE_MANUAL.md#manual-section-6-topic-4)).
 
 The domain constrains the position of the femur origin only. The orientation of the placement is not constrained, and the domain is not a reachability, collision or connected-path guarantee. `PlacementDomain` validates the configuration, builds the arm rectangles, answers `contains` and `arm_of` queries, and records the SHA-256 of its configuration file together with the full geometry in the metadata written to the proposal pool. A campaign can therefore state exactly which region it searched.
 
@@ -456,15 +473,15 @@ The domain constrains the position of the femur origin only. The orientation of 
 
 ## 5.3 Robot-informed placement generation
 
-`generate_global_placements.py` does not sample placements directly in the domain. It samples a robot configuration and derives the placement from it. A joint vector $q_0$ is drawn inside the joint range reduced by a 5° reserve at each limit, away from the extreme 5% at either end of that reduced range. The reserve expresses that a good placement should not require the arm to approach a joint limit; the same reserve is used in the later stages and is not cumulative ([Manual §16](PIPELINE_MANUAL.md#manual-section-16)). With the axial in-line attachment $A_{\text{ref}}$ as a fixed reference, the placement is
+`generate_global_placements.py` does not sample placements directly in the domain. It samples a robot configuration and derives the placement from it. A joint vector $`q_0`$ is drawn inside the joint range reduced by a 5° reserve at each limit, away from the extreme 5% at either end of that reduced range. The reserve expresses that a good placement should not require the arm to approach a joint limit; the same reserve is used in the later stages and is not cumulative ([Manual §16](PIPELINE_MANUAL.md#manual-section-16)). With the axial in-line attachment $`A_{\text{ref}}`$ as a fixed reference, the placement is
 
-$$
-X_{BF} = X_{BE}(q_0)\,A_{\text{ref}}\,X_{FT}(t_0)^{-1}
-$$
+```math
+X_{BF} = X_{BE}(q_0) A_{\text{ref}} X_{FT}(t_0)^{-1}
+```
 
-so that the kinematic loop of Chapter 4 closes exactly at $q_0$ for the reference attachment at the initial task time $t_0$. Two consequences follow from the code. First, every accepted placement comes with one configuration $q_0$ that reaches the first task pose; the generator stores it, and the screener later uses it as one of its starting points. Second, the reference attachment only parameterizes the sampling and has no preferred status. The resulting placements follow from the kinematics of the robot and the domain, not from a uniform grid over the domain.
+so that the kinematic loop of Chapter 4 closes exactly at $`q_0`$ for the reference attachment at the initial task time $`t_0`$. Two consequences follow from the code. First, every accepted placement comes with one configuration $`q_0`$ that reaches the first task pose; the generator stores it, and the screener later uses it as one of its starting points. Second, the reference attachment only parameterizes the sampling and has no preferred status. The resulting placements follow from the kinematics of the robot and the domain, not from a uniform grid over the domain.
 
-Because $X_{BT} = X_{BF}X_{FT}$ does not depend on the attachment, the nine designs of a placement hold the tibia in exactly the same pose and differ only in where the end effector is attached. This makes the nine designs of one placement directly comparable.
+Because $`X_{BT} = X_{BF}X_{FT}`$ does not depend on the attachment, the nine designs of a placement hold the tibia in exactly the same pose and differ only in where the end effector is attached. This makes the nine designs of one placement directly comparable.
 
 A sampled placement is rejected if
 
@@ -474,16 +491,16 @@ A sampled placement is rejected if
 
 Sampling continues until every enabled arm holds `placements_per_arm` placements, or an attempt budget (default 100 000) runs out, in which case the script stops with an error. Equal quotas per arm and nine attachments per placement are not only generator behavior: the campaign orchestrator checks both and refuses a pool in which they do not hold. The sampling is seeded (`--rng-seed`).
 
-**Outer-reach test.** For each task time, the end-effector origin required by a design is the translation of $X_{BF}X_{FT}(t)X_{TE}$. It cannot be farther from the base origin than the sum of the link offsets of the robot, plus the position tolerance allowed at that time:
+**Outer-reach test.** For each task time, the end-effector origin required by a design is the translation of $`X_{BF}X_{FT}(t)X_{TE}`$. It cannot be farther from the base origin than the sum of the link offsets of the robot, plus the position tolerance allowed at that time:
 
-$$
-\lVert p^{\star}_{BE}(t)\rVert \;\le\; r_{\max} + \epsilon_p(t) \quad \forall t, \qquad
+```math
+\lVert p^{\star}_{BE}(t)\rVert  \le  r_{\max} + \epsilon_p(t) \quad \forall t, \qquad
 r_{\max} = \sum_{i} \lVert o_i \rVert
-$$
+```
 
-where $o_i$ are the translation offsets of the URDF joints on the chain from the base to the end effector (their sum is about 1.34 m for the Med 14 URDF) and $\epsilon_p(t)$ is the position tolerance of the envelope (Chapter 3). The bound follows from the triangle inequality, is necessary only, and needs no inverse kinematics; it discards placements that no joint configuration could serve before any solver runs.
+where $`o_i`$ are the translation offsets of the URDF joints on the chain from the base to the end effector (their sum is about 1.34 m for the Med 14 URDF) and $`\epsilon_p(t)`$ is the position tolerance of the envelope (Chapter 3). The bound follows from the triangle inequality, is necessary only, and needs no inverse kinematics; it discards placements that no joint configuration could serve before any solver runs.
 
-The pool is written to `proposals.json` (schema `joint_proposal_pool_v3`) with the placements, the attachment transforms $A$ and $X_{TE}$, the constructing configuration $q_0$, the rejection counts and the hashes of the envelope and the URDF. Each design carries the status `structural_outer_reach_pass_NOT_IK`, which states in the data itself that no inverse kinematics has been solved. Designs are named `placement_<arm>_<nnn>__<attachment_id>`.
+The pool is written to `proposals.json` (schema `joint_proposal_pool_v3`) with the placements, the attachment transforms $`A`$ and $`X_{TE}`$, the constructing configuration $`q_0`$, the rejection counts and the hashes of the envelope and the URDF. Each design carries the status `structural_outer_reach_pass_NOT_IK`, which states in the data itself that no inverse kinematics has been solved. Designs are named `placement_<arm>_<nnn>__<attachment_id>`.
 
 ## 5.4 Pointwise inverse-kinematics screening
 
@@ -491,16 +508,17 @@ The pool is written to `proposals.json` (schema `joint_proposal_pool_v3`) with t
 
 **Selected poses.** The poses are those at the start of the task, at every phase boundary, and at the midpoint of every transfer; identical poses are merged and the smaller tolerance is kept. Applied to the shipped schedules this gives 19 distinct poses: the neutral pose and the two peak poses at each of the five stations, and one midpoint per transfer. The number actually used is recorded as `screen_pose_count` in the screening summary. These poses contain the extreme excursions of the task and its transitions between stations, so a design that cannot reach them cannot perform the task.
 
-**Inverse kinematics.** For a pose at time $t$ the target is $X^{\star}_{BE} = X_{BF}\,X_{FT}(t)\,X_{TE}$ with $X_{TE} = A^{-1}$. The solver minimizes, with SciPy's bounded least squares, the residual
+**Inverse kinematics.** For a pose at time $`t`$ the target is $`X^{\star}_{BE} = X_{BF} X_{FT}(t) X_{TE}`$ with $`X_{TE} = A^{-1}`$. The solver minimizes, with SciPy's bounded least squares, the residual
 
-$$
-r(q) = \begin{bmatrix} \bigl(p_{BE}(q) - p^{\star}\bigr)/(0.1\ \text{m}) \\ \operatorname{Log}\!\bigl(R^{\star\top} R_{BE}(q)\bigr) \end{bmatrix},
-\qquad q \in [\ell + 5^{\circ},\; h - 5^{\circ}]
-$$
+```math
+r(q) = \begin{bmatrix} \bigl(p_{BE}(q) - p^{\star}\bigr)/(0.1\ \text{m}) \\
+ \mathrm{Log} \bigl(R^{\star\top} R_{BE}(q)\bigr) \end{bmatrix},
+\qquad q \in [\ell + 5^{\circ},  h - 5^{\circ}]
+```
 
-where $\ell, h$ are the joint limits. Scaling the position error by 0.1 m puts the two parts on a comparable scale. A pose counts as solved when the position error is at most $\epsilon_p(t)$ and the rotation angle at most $\epsilon_R(t)$, the tracking tolerances stored in the envelope; the screen therefore uses the same tolerances that define acceptable tracking of the task. The 5° bound on the joints keeps every screened solution at least 5° inside the hard limits.
+where $`\ell, h`$ are the joint limits. Scaling the position error by 0.1 m puts the two parts on a comparable scale. A pose counts as solved when the position error is at most $`\epsilon_p(t)`$ and the rotation angle at most $`\epsilon_R(t)`$, the tracking tolerances stored in the envelope; the screen therefore uses the same tolerances that define acceptable tracking of the task. The 5° bound on the joints keeps every screened solution at least 5° inside the hard limits.
 
-**Starting points and budget.** Each pose is attempted from several starting points: the previous pose solution, which provides a continuity-oriented starting guess but does not enforce continuity, the construction configuration $q_0$, and random points in the reduced joint range, up to `--seeds-per-pose` in total. The initial pose is solved first; if it fails, the remaining poses of that design are not attempted, so a design that fails at the start costs one pose instead of 19. A wall-clock budget per design (`--design-seconds`; campaigns use 15 s, [Manual §8.3](PIPELINE_MANUAL.md#manual-section-8-topic-3)) limits the search between solver calls. It does not forcibly interrupt a solver call already in progress.
+**Starting points and budget.** Each pose is attempted from several starting points: the previous pose solution, which provides a continuity-oriented starting guess but does not enforce continuity, the construction configuration $`q_0`$, and random points in the reduced joint range, up to `--seeds-per-pose` in total. The initial pose is solved first; if it fails, the remaining poses of that design are not attempted, so a design that fails at the start costs one pose instead of 19. A wall-clock budget per design (`--design-seconds`; campaigns use 15 s, [Manual §8.3](PIPELINE_MANUAL.md#manual-section-8-topic-3)) limits the search between solver calls. It does not forcibly interrupt a solver call already in progress.
 
 | Result status | Meaning |
 |---|---|
@@ -560,32 +578,32 @@ The only task-specific input is the task envelope. According to its docstring th
 
 ## 6.2 Search for a connected path
 
-`evaluate_task_mounts.py` receives one fixed placement $X_{BF}$, one or more attachments, the torque budget and the task envelope. For each attachment it searches for a joint path that tracks the required end-effector pose at every task time.
+`evaluate_task_mounts.py` receives one fixed placement $`X_{BF}`$, one or more attachments, the torque budget and the task envelope. For each attachment it searches for a joint path that tracks the required end-effector pose at every task time.
 
 **Time grid.** The search works on the envelope's planning times (Chapter 3): a regular 2 s grid plus every phase boundary. For the shipped tasks this is 161 times. Between two consecutive planning times the joint configuration is interpolated linearly in time,
 
-$$
-q(v) = q_0 + (q_1 - q_0)\,\frac{v - t_0}{t_1 - t_0}, \qquad v \in [t_0, t_1]
-$$
+```math
+q(v) = q_0 + (q_1 - q_0) \frac{v - t_0}{t_1 - t_0}, \qquad v \in [t_0, t_1]
+```
 
-**Joint bounds.** The joints are restricted to the limits reduced by the reserve $\rho$ (5°; the evaluator refuses a smaller value),
+**Joint bounds.** The joints are restricted to the limits reduced by the reserve $`\rho`$ (5°; the evaluator refuses a smaller value),
 
-$$
-\ell' = \ell + \rho, \qquad h' = h - \rho, \qquad m(q) = \min_j \min\bigl(q_j - \ell'_j,\; h'_j - q_j\bigr)
-$$
+```math
+\ell' = \ell + \rho, \qquad h' = h - \rho, \qquad m(q) = \min_j \min\bigl(q_j - \ell'_j,  h'_j - q_j\bigr)
+```
 
-where $m(q)$ is the room of a configuration beyond the reserve.
+where $`m(q)`$ is the room of a configuration beyond the reserve.
 
 **Beam search.** The search keeps several candidate tracks at once.
 
-1. At the first planning time, inverse kinematics is solved from 12 starting points (the middle of the reduced range and random points in it), using the same bounded least-squares problem and the same envelope tolerances as in the screen (Chapter 5), with the added requirement $m(q) \ge 0$. A solution becomes a new track only if it differs by more than 5° (largest joint difference) from the tracks already kept. This rejects near-duplicate initial postures; it does not prove that the retained configurations belong to disconnected inverse-kinematics branches. At most `max_tracks` (5) are kept, preferring those with the largest $m$.
+1. At the first planning time, inverse kinematics is solved from 12 starting points (the middle of the reduced range and random points in it), using the same bounded least-squares problem and the same envelope tolerances as in the screen (Chapter 5), with the added requirement $`m(q) \ge 0`$. A solution becomes a new track only if it differs by more than 5° (largest joint difference) from the tracks already kept. This rejects near-duplicate initial postures; it does not prove that the retained configurations belong to disconnected inverse-kinematics branches. At most `max_tracks` (5) are kept, preferring those with the largest $`m`$.
 2. For each following planning time, every track is extended: inverse kinematics is solved from the track's last configuration, and the step from the previous planning time is checked on a fine time grid (0.1 s). The step is accepted only if the tracking error stays within the envelope tolerances at every sample and the joint velocities respect the URDF velocity limits,
 
-$$
-\nu = \max_j \frac{|q_{1,j} - q_{0,j}|}{(t_1 - t_0)\,\dot q^{\max}_j} \;\le\; 1
-$$
+```math
+\nu = \max_j \frac{|q_{1,j} - q_{0,j}|}{(t_1 - t_0) \dot q^{\max}_j}  \le  1
+```
 
-3. Each extended track carries the smallest room $m$ seen along it. The tracks are sorted by it and the best `max_tracks` are kept. If no track can be extended, the design fails at that time and the failure stage and time are recorded.
+3. Each extended track carries the smallest room $`m`$ seen along it. The tracks are sorted by it and the best `max_tracks` are kept. If no track can be extended, the design fails at that time and the failure stage and time are recorded.
 
 The evaluator therefore continues several separated initial solutions instead of committing to one posture. At later layers it attempts one continuation solve per surviving track, without generating new branches or replenishing failed tracks, and prefers the largest retained joint room. It is a bounded search: `no_path_found_with_budget` means that no path was found within these settings, not that none exists.
 
@@ -593,25 +611,25 @@ The evaluator therefore continues several separated initial solutions instead of
 
 ## 6.3 Load capability along a path
 
-For every path the evaluator computes how much of the required load the joints can supply, at every task sample at which a load case is active. With $w_c$ the wrench of the active case (Chapter 3) about the tibia origin, the joint torques that realize it follow from Chapter 4,
+For every path the evaluator computes how much of the required load the joints can supply, at every task sample at which a load case is active. With $`w_c`$ the wrench of the active case (Chapter 3) about the tibia origin, the joint torques that realize it follow from Chapter 4,
 
-$$
+```math
 \tau = J_T(q)^{\top} w_c, \qquad
-\lambda = \frac{1}{\max_j \left(\lvert \tau_j\rvert / \tau^{\max}_j\right)} = \min_{j:\,\lvert\tau_j\rvert>0} \frac{\tau^{\max}_j}{\lvert \tau_j\rvert}
-$$
+\lambda = \frac{1}{\max_j \left(\lvert \tau_j\rvert / \tau^{\max}_j\right)} = \min_{j: \lvert\tau_j\rvert>0} \frac{\tau^{\max}_j}{\lvert \tau_j\rvert}
+```
 
-where $\tau^{\max}$ is the torque budget. This $\lambda$ is the largest multiple of the required wrench that keeps every joint torque within its limit, which is the load-factor problem of Chapter 4 with symmetric bounds and zero bias. The two forms are equivalent, and the evaluator cross-checks the first capacity sample of each path against the two-solver `checked_margin` of Chapter 4. The budget is the file [`kuka_torque_joint_limits.json`](../optimizer/configs/kuka_torque_joint_limits.json): 200, 200, 176, 176, 110, 40 and 40 Nm for joints A1 to A7. These are nominal modeling limits with zero bias; they exclude gravity, inertia and friction and do not represent verified hardware capacity. The URDF declares 200 Nm for every joint; the budget equals that value for A1 and A2 and is lower for A3 to A7. Because of these omissions $\lambda$ is a relative figure of merit, not a physical margin (see [Section 7.7](#77-scope-and-limitations)).
+where $`\tau^{\max}`$ is the torque budget. This $`\lambda`$ is the largest multiple of the required wrench that keeps every joint torque within its limit, which is the load-factor problem of Chapter 4 with symmetric bounds and zero bias. The two forms are equivalent, and the evaluator cross-checks the first capacity sample of each path against the two-solver `checked_margin` of Chapter 4. The budget is the file [`kuka_torque_joint_limits.json`](../optimizer/configs/kuka_torque_joint_limits.json): 200, 200, 176, 176, 110, 40 and 40 Nm for joints A1 to A7. These are nominal modeling limits with zero bias; they exclude gravity, inertia and friction and do not represent verified hardware capacity. The URDF declares 200 Nm for every joint; the budget equals that value for A1 and A2 and is lower for A3 to A7. Because of these omissions $`\lambda`$ is a relative figure of merit, not a physical margin (see [Section 7.7](#77-scope-and-limitations)).
 
 Samples are grouped by station. Each path is summarized by
 
-$$
+```math
 \lambda_{\min} = \min_{g} \min_{t \in g} \lambda(t), \qquad
 \bar\lambda = \frac{1}{|G|}\sum_{g \in G} \min_{t\in g}\lambda(t)
-$$
+```
 
-where $g$ runs over the station groups $G$ of the envelope: $\lambda_{\min}$ is the worst capability anywhere on the path and $\bar\lambda$ is the mean of the per-station worst values. The paths of a design are sorted lexicographically by $\lambda_{\min}$, then $\bar\lambda$, then the room beyond the reserve, all descending, and the first is the design's best path. This is the evaluator's internal lexicographic ordering, without an additional near-tie rule or a claim of global optimality. The final ranking (Chapter 7) is a separate step that rescores every audited, collision-accepted path with a time-weighted mean instead of $\bar\lambda$ and selects the best path of each design again.
+where $`g`$ runs over the station groups $`G`$ of the envelope: $`\lambda_{\min}`$ is the worst capability anywhere on the path and $`\bar\lambda`$ is the mean of the per-station worst values. The paths of a design are sorted lexicographically by $`\lambda_{\min}`$, then $`\bar\lambda`$, then the room beyond the reserve, all descending, and the first is the design's best path. This is the evaluator's internal lexicographic ordering, without an additional near-tie rule or a claim of global optimality. The final ranking (Chapter 7) is a separate step that rescores every audited, collision-accepted path with a time-weighted mean instead of $`\bar\lambda`$ and selects the best path of each design again.
 
-Each path folder contains `whole_trajectory_path.npz` (planning times, joint path $q$, the attachment $A$, the placement $X_{BF}$), `report.json` (room beyond the reserve, tracking errors, velocity utilization, per-station capability, $\lambda_{\min}$, $\bar\lambda$), `capability.json` and `capability_cases.csv` (capability and limiting joint at each sample).
+Each path folder contains `whole_trajectory_path.npz` (planning times, joint path $`q`$, the attachment $`A`$, the placement $`X_{BF}`$), `report.json` (room beyond the reserve, tracking errors, velocity utilization, per-station capability, $`\lambda_{\min}`$, $`\bar\lambda`$), `capability.json` and `capability_cases.csv` (capability and limiting joint at each sample).
 
 ## 6.4 Independent audit
 
@@ -620,8 +638,8 @@ Each path folder contains `whole_trajectory_path.npz` (planning times, joint pat
 - the saved attachment and placement are those of the design, and the recorded reserve and budget are those of the run;
 - the path stays inside the reserved joint range and respects the velocity limits;
 - the end-effector pose error stays within the envelope tolerances on a 0.01 s grid, using its own interpolation of the task pose rather than the evaluator's cached targets;
-- the torque map $\tau = J_T^{\top}w$ agrees with a finite-difference Jacobian of the tibia pose (step $10^{-6}$) at the first, middle and last posture, to $10^{-5}$;
-- the per-station capability recomputed from the saved path equals the stored value to $10^{-6}$.
+- the torque map $`\tau = J_T^{\top}w`$ agrees with a finite-difference Jacobian of the tibia pose (step $`10^{-6}`$) at the first, middle and last posture, to $`10^{-5}`$;
+- the per-station capability recomputed from the saved path equals the stored value to $`10^{-6}`$.
 
 The audit passes only if every path passes and the number of audited paths equals the number the evaluator reported. A design counts as `audited_path_found` only if the audit passes and covers the selected best path.
 
@@ -675,37 +693,37 @@ For every audited path of every design, the orchestrator calls `check_path` of C
 
 The ranker scores each audited, collision-accepted path from its saved data. It uses three quantities.
 
-**Worst capability.** The smallest load factor $\lambda$ (Chapter 6) over the cases assigned to all loaded phases and their sampled endpoints. Both signs are assessed at a shared positive/negative phase boundary, so the global minimum includes the weaker case.
+**Worst capability.** The smallest load factor $`\lambda`$ (Chapter 6) over the cases assigned to all loaded phases and their sampled endpoints. Both signs are assessed at a shared positive/negative phase boundary, so the global minimum includes the weaker case.
 
 **Time-weighted mean capability.** The trapezoidal time average is formed separately within each loaded phase, using only the cases assigned to that phase. Unloaded transfers do not enter:
 
-$$
+```math
 \lambda_{\min} = \min_{p\in P}\min_{t\in\mathcal T_p}\lambda_{w,p}(t), \qquad
-\bar\lambda = \frac{\sum_{p\in P}\operatorname{Trapz}_{\mathcal T_p}\!\left[\lambda_{w,p}\right]}{\sum_{p\in P}\lvert p\rvert}, \qquad
+\bar\lambda = \frac{\sum_{p\in P}\mathrm{Trapz}_{\mathcal T_p} \left[\lambda_{w,p}\right]}{\sum_{p\in P}\lvert p\rvert}, \qquad
 \lambda_{w,p}(t) = \min_{c\in C_p}\lambda_c(t)
-$$
+```
 
-where $P$ is the set of loaded phases, $C_p$ their assigned case indices, $\mathcal T_p$ the task samples within each phase including its endpoints, and $\lvert p\rvert$ the phase duration. A shared boundary contributes to each neighboring phase using that phase's cases; it is not replaced by a union-case minimum in both phase integrals. For the shipped tasks the loaded phases total 200 s of the 320 s. This $\bar\lambda$ is not the per-station mean that the evaluator stores as `mean_group_min_lambda`; the ranker retains it for comparison but does not use it in the score.
+where $`P`$ is the set of loaded phases, $`C_p`$ their assigned case indices, $`\mathcal T_p`$ the task samples within each phase including its endpoints, and $`\lvert p\rvert`$ the phase duration. A shared boundary contributes to each neighboring phase using that phase's cases; it is not replaced by a union-case minimum in both phase integrals. For the shipped tasks the loaded phases total 200 s of the 320 s. This $`\bar\lambda`$ is not the per-station mean that the evaluator stores as `mean_group_min_lambda`; the ranker retains it for comparison but does not use it in the score.
 
-**Joint utility.** With $e$ the room to the joint limits beyond the 5° reserve (the smallest distance to a URDF limit over all joints and nodes, minus 5°),
+**Joint utility.** With $`e`$ the room to the joint limits beyond the 5° reserve (the smallest distance to a URDF limit over all joints and nodes, minus 5°),
 
-$$
-U(e) = 1 - \exp\!\left(-\,\ln(S)\,\frac{\max(0,\,e)}{c}\right)
-$$
+```math
+U(e) = 1 - \exp \left(- \ln(S) \frac{\max(0, e)}{c}\right)
+```
 
-where $c$ = `comfort_extra_room_deg` (10°) and $S$ = `utility_saturation` (1000). The utility rises from 0 at $e = 0$ to 1 − 1/S = 0.999 at $e = c$ and stays below 1; examples are $U(2^\circ) = 0.749$ and $U(5^\circ) = 0.968$. Beyond the comfort scale, more room adds almost nothing.
+where $`c`$ = `comfort_extra_room_deg` (10°) and $`S`$ = `utility_saturation` (1000). The utility rises from 0 at $`e = 0`$ to 1 − 1/S = 0.999 at $`e = c`$ and stays below 1; examples are $`U(2^\circ) = 0.749`$ and $`U(5^\circ) = 0.968`$. Beyond the comfort scale, more room adds almost nothing.
 
 The score is a weighted sum with non-negative weights that sum to one,
 
-$$
-\text{score} = w_{\min}\,\frac{\lambda_{\min}}{\lambda_{\text{ref}}} + w_{\text{mean}}\,\frac{\bar\lambda}{\lambda_{\text{ref}}} + w_{\text{joint}}\,U(e)
-$$
+```math
+\text{score} = w_{\min} \frac{\lambda_{\min}}{\lambda_{\text{ref}}} + w_{\text{mean}} \frac{\bar\lambda}{\lambda_{\text{ref}}} + w_{\text{joint}} U(e)
+```
 
-with the configured weights $(w_{\min}, w_{\text{mean}}, w_{\text{joint}}) = (0.6, 0.1, 0.3)$. The normalization $\lambda_{\text{ref}}$ is read per task from the optional `lambda_ref` entry and is 1 when the entry is absent, as in the current configuration. The weights are ranking preferences, not physical properties ([Manual §6.5](PIPELINE_MANUAL.md#manual-section-6-topic-5)), and were set by tuning. Their order expresses a priority: the ability to supply the required load is the purpose of a design, and the weakest point of the task limits it, so the worst capability carries the largest weight and the mean a small one. Room to the joint limits is already protected by a hard rule, the 5° reserve and the 2° eligibility buffer of the next section, so the joint utility does not have to guard against limits. It expresses only a weaker preference, among eligible paths, for designs that stay farther from them. The decomposition of each score into its three weighted components is written to the table.
+with the configured weights $`(w_{\min}, w_{\text{mean}}, w_{\text{joint}}) = (0.6, 0.1, 0.3)`$. The normalization $`\lambda_{\text{ref}}`$ is read per task from the optional `lambda_ref` entry and is 1 when the entry is absent, as in the current configuration. The weights are ranking preferences, not physical properties ([Manual §6.5](PIPELINE_MANUAL.md#manual-section-6-topic-5)), and were set by tuning. Their order expresses a priority: the ability to supply the required load is the purpose of a design, and the weakest point of the task limits it, so the worst capability carries the largest weight and the mean a small one. Room to the joint limits is already protected by a hard rule, the 5° reserve and the 2° eligibility buffer of the next section, so the joint utility does not have to guard against limits. It expresses only a weaker preference, among eligible paths, for designs that stay farther from them. The decomposition of each score into its three weighted components is written to the table.
 
 ## 7.4 Eligibility and ranking
 
-A path is eligible only if its extra room is at least the eligibility buffer, $e \ge 2^\circ$ by default (`--min-extra-deg`), which is about 7° from the hard joint limits in total. Eligibility is independent of the score: a high capability cannot compensate for too little joint room, and changing the weights cannot make an ineligible path eligible ([Manual §16](PIPELINE_MANUAL.md#manual-section-16)). The 10° comfort scale of the utility is a separate, soft quantity and is not added to the 2° buffer.
+A path is eligible only if its extra room is at least the eligibility buffer, $`e \ge 2^\circ`$ by default (`--min-extra-deg`), which is about 7° from the hard joint limits in total. Eligibility is independent of the score: a high capability cannot compensate for too little joint room, and changing the weights cannot make an ineligible path eligible ([Manual §16](PIPELINE_MANUAL.md#manual-section-16)). The 10° comfort scale of the utility is a separate, soft quantity and is not added to the 2° buffer.
 
 For each design the eligible path with the highest score is selected, ties being broken by the path string, and the designs are ordered by descending score and then by design identifier. If no path is eligible, the campaign ends with `complete_no_eligible_winner` and nothing can be exported ([Manual §9.4](PIPELINE_MANUAL.md#manual-section-9-topic-4)).
 
@@ -717,7 +735,7 @@ The ranking directory contains
 
 | File | Content |
 |---|---|
-| `path_scores.csv` | every scored collision-accepted path, with $\lambda_{\min}$, $\bar\lambda$, room, extra room, utility, the three weighted components, the score and the eligibility flag |
+| `path_scores.csv` | every scored collision-accepted path, with $`\lambda_{\min}`$, $`\bar\lambda`$, room, extra room, utility, the three weighted components, the score and the eligibility flag |
 | `design_ranking.csv` | the best eligible path per design, with its rank |
 | `collision_exclusions.csv` | paths rejected by the collision check |
 | `ranking_manifest.json` | the weights, the eligibility buffer, the collision policy, the hashes of all inputs and of the ranker source, the counts and the ranking |
@@ -740,11 +758,11 @@ The same script is the standalone rescoring tool. It reads only saved results, s
 
 ## 7.7 Scope and limitations
 
-Capability is an idealized, requirement-normalized torque-budget calculation, not a calibrated physical load margin. Large $\lambda$ values mean only that the modeled task-wrench torque occupies a small fraction of the selected nominal joint bounds. The calculation contains no gravity, inertia, friction, thermal or actuator-performance model. Those effects can change the available task torque and the identity of the limiting joint; their quantitative effect is not established by this optimizer.
+Capability is an idealized, requirement-normalized torque-budget calculation, not a calibrated physical load margin. Large $`\lambda`$ values mean only that the modeled task-wrench torque occupies a small fraction of the selected nominal joint bounds. The calculation contains no gravity, inertia, friction, thermal or actuator-performance model. Those effects can change the available task torque and the identity of the limiting joint; their quantitative effect is not established by this optimizer.
 
-A higher $\lambda$ is preferred for comparing designs under the same task and modeling assumptions. It indicates lower normalized task-torque demand, but does not establish a corresponding hardware safety factor or prove that the same ordering holds on the physical robot. Physical interpretation requires an appropriate actuator and bias-torque model or experimental calibration. The componentwise nominal condition $\lambda\ge1$ remains meaningful within the stated mathematical model, not as a standalone hardware acceptance criterion.
+A higher $`\lambda`$ is preferred for comparing designs under the same task and modeling assumptions. It indicates lower normalized task-torque demand, but does not establish a corresponding hardware safety factor or prove that the same ordering holds on the physical robot. Physical interpretation requires an appropriate actuator and bias-torque model or experimental calibration. The componentwise nominal condition $`\lambda\ge1`$ remains meaningful within the stated mathematical model, not as a standalone hardware acceptance criterion.
 
-Eligibility addresses joint room, not load capacity: an eligible path can still have $\lambda_{\min}<1$. Collision acceptance is also separate and applies only to the robot/tibia samples checked. Neither the weighted ranking nor any one of these indicators establishes clinical suitability.
+Eligibility addresses joint room, not load capacity: an eligible path can still have $`\lambda_{\min}<1`$. Collision acceptance is also separate and applies only to the robot/tibia samples checked. Neither the weighted ranking nor any one of these indicators establishes clinical suitability.
 
 
 # 8. Campaign orchestration
@@ -771,11 +789,11 @@ Stages 01 to 04 and 06 run as separate subprocesses; the collision stage runs in
 
 The command line takes the campaign directory, the task envelope, the placement domain, the torque budget, the scoring weights, the number of placements per arm, the number of evaluation workers, the random seed, the screening starting points and time budget, the worker timeout, an option to retry failed evaluations, and an optional expected task duration as a sanity check. The number of designs follows from the catalogue and the domain:
 
-$$
+```math
 N_{\text{designs}} = n_{\text{arms}} \times n_{\text{attachments}} \times n_{\text{placements per arm}} = 4 \times 9 \times n
-$$
+```
 
-so $n = 35$ gives 1260 designs and $n = 1$ gives 36. The orchestrator's checks assume four arms and the nine-attachment catalogue ([Manual §8.1](PIPELINE_MANUAL.md#manual-section-8-topic-1)).
+so $`n = 35`$ gives 1260 designs and $`n = 1`$ gives 36. The orchestrator's checks assume four arms and the nine-attachment catalogue ([Manual §8.1](PIPELINE_MANUAL.md#manual-section-8-topic-1)).
 
 Several parameters are fixed inside the orchestrator and are not command-line options: the evaluation settings (5° reserve, 2 s planning stride, 0.1 s edge sampling, 0.01 s audit sampling, 12 starting points, 5 tracks, 200 function evaluations), the collision policy (0 m clearance, 0.01 rad joint step), the promotion rule (all screening passes) and the eligibility buffer (2°). They are written into the campaign manifest. The built-in defaults differ from the supplied VV/IE examples, so the manual's commands pass every input explicitly ([Manual §8.1](PIPELINE_MANUAL.md#manual-section-8-topic-1)).
 
@@ -785,7 +803,7 @@ The number of workers applies only to the evaluation stage. Generation and scree
 
 **Preparation.** The task envelope is loaded and, if requested, its duration is compared with the expected value.
 
-**Generation.** The generator is run only if `proposals.json` does not exist yet. An incomplete generation directory stops the campaign instead of being deleted. The orchestrator then checks that the pool holds exactly $36n$ unique designs, that every placement carries exactly the nine attachments, and that every arm holds exactly $n$ placements.
+**Generation.** The generator is run only if `proposals.json` does not exist yet. An incomplete generation directory stops the campaign instead of being deleted. The orchestrator then checks that the pool holds exactly $`36n`$ unique designs, that every placement carries exactly the nine attachments, and that every arm holds exactly $`n`$ placements.
 
 **Screening.** The screener is always invoked; it validates and resumes its own records (Chapter 5). The orchestrator then checks that every design has a result and stops on any software `error`, which must not be counted as infeasibility. If no design passes, the campaign ends with `complete_no_screen_passes`.
 
@@ -899,18 +917,18 @@ The first saved joint configuration becomes `q_start`. Forward kinematics at tha
 
 The exporter's main geometric operation is the same frame composition used by the evaluator:
 
-$$
-X_{BT}(t)=X_{BF}\,X_{FT}(t), \qquad
-X_{BE}(t)=X_{BF}\,X_{FT}(t)\,A^{-1}.
-$$
+```math
+X_{BT}(t)=X_{BF} X_{FT}(t), \qquad
+X_{BE}(t)=X_{BF} X_{FT}(t) A^{-1}.
+```
 
-Here $X_{BF}$ is the selected fixed femur placement, $X_{FT}(t)$ is the envelope's interpolated tibia pose, and $A=X_{ET}$ is the selected rigid attachment. `TaskEnvelope.pose_at` supplies linear position interpolation and rotation Slerp (Chapter 3); `required_ee` applies the second equation. The exporter samples these poses at `--rate`, 50 Hz by default, and includes the final task time. The result is an absolute reference in `lbr_link_0`, not a motion to be re-anchored to the robot's current pose.
+Here $`X_{BF}`$ is the selected fixed femur placement, $`X_{FT}(t)`$ is the envelope's interpolated tibia pose, and $`A=X_{ET}`$ is the selected rigid attachment. `TaskEnvelope.pose_at` supplies linear position interpolation and rotation Slerp (Chapter 3); `required_ee` applies the second equation. The exporter samples these poses at `--rate`, 50 Hz by default, and includes the final task time. The result is an absolute reference in `lbr_link_0`, not a motion to be re-anchored to the robot's current pose.
 
 Crucially, the Cartesian reference is generated from the intended knee task, not from forward kinematics along the approximate optimizer joint path. The latter is retained separately for initialization and posture comparison. Its segment velocities are also saved:
 
-$$
+```math
 \dot q_k=\frac{q_{k+1}-q_k}{t_{k+1}-t_k}.
-$$
+```
 
 They describe the piecewise-linear optimizer path; computing them does not create a new joint-trajectory command. Likewise, the export rate is the sampling rate of the Cartesian reference, not the controller-loop frequency.
 
@@ -989,19 +1007,19 @@ After the second authorization, the runner requests the JIC-to-CIC switch, appli
 
 Task progress is elapsed time on the ROS node's clock. At each iteration the runner selects a dense reference sample using the requested publication rate, rather than searching the exported time array:
 
-$$
+```math
 t_{\mathrm{task}}=\min(t_{\mathrm{node}}-t_{\mathrm{start}},T_{\mathrm{requested}}), \qquad
-k=\operatorname{clip}\!\left(\operatorname{round}(t_{\mathrm{task}}f),\,0,\,N-1\right).
-$$
+k=\mathrm{clip} \left(\mathrm{round}(t_{\mathrm{task}}f), 0, N-1\right).
+```
 
-Here $f$ is `--rate`, $N$ is the number of dense poses and $k$ the selected index. Consequently, the publication rate must match the export sampling rate: changing `--rate` alone changes which reference pose is selected at a given task time and is not a supported time-scaling method.
+Here $`f`$ is `--rate`, $`N`$ is the number of dense poses and $`k`$ the selected index. Consequently, the publication rate must match the export sampling rate: changing `--rate` alone changes which reference pose is selected at a given task time and is not a supported time-scaling method.
 
-The pose and a finite-difference twist are published in `lbr_link_0`. Using the neighbouring samples $a=\max(0,k-1)$ and $b=\min(N-1,k+1)$, the twist for a positive interval is
+The pose and a finite-difference twist are published in `lbr_link_0`. Using the neighbouring samples $`a=\max(0,k-1)`$ and $`b=\min(N-1,k+1)`$, the twist for a positive interval is
 
-$$
+```math
 v_k=\frac{p_b-p_a}{t_b-t_a}, \qquad
-\omega_k=\frac{\operatorname{Log}(R_bR_a^{\top})}{t_b-t_a}.
-$$
+\omega_k=\frac{\mathrm{Log}(R_bR_a^{\top})}{t_b-t_a}.
+```
 
 The rotation difference gives angular velocity in base axes, consistent with the published twist frame. The first sample uses zero twist. The saved optimizer joint path is interpolated only for a posture comparison in the log; CIC is not sent those joint positions as a trajectory command.
 
@@ -1011,9 +1029,9 @@ Replay uses the node clock through `get_clock()`. The script does not explicitly
 
 During replay the runner receives the CIC end-effector pose, fresh joint states, commanded joint torques and secondary torques. It reconstructs the tibia pose in the CSV from measured joints:
 
-$$
-X_{BT}^{\mathrm{logged}}=\operatorname{FK}(q_{\mathrm{measured}})\,A.
-$$
+```math
+X_{BT}^{\mathrm{logged}}=\mathrm{FK}(q_{\mathrm{measured}}) A.
+```
 
 The RViz tibia, in contrast, is constructed from the received CIC end-effector pose and the same attachment. The two reconstructions need not coincide: their pose sources differ, and each CSV row is assembled sequentially rather than from synchronized telemetry. This distinction matters when interpreting tibia error in Chapter 13.
 
@@ -1045,11 +1063,11 @@ Activation initializes the reference from the current measured posture or pose, 
 
 For each joint, JIC applies a spring toward the desired position and damping on measured velocity:
 
-$$
+```math
 \tau_i=K_i(q_{d,i}-q_i)-D_i\dot q_i,
-$$
+```
 
-followed by componentwise effort limiting. Stiffness and damping settings can be common to all joints or specified separately. The numerical damping rule is $D_i=2\zeta_i\sqrt{K_i}$: no joint inertia enters this gain calculation, so the parameter called a damping ratio should not be read as a verified physical damping ratio of the coupled robot.
+followed by componentwise effort limiting. Stiffness and damping settings can be common to all joints or specified separately. The numerical damping rule is $`D_i=2\zeta_i\sqrt{K_i}`$: no joint inertia enters this gain calculation, so the parameter called a damping ratio should not be read as a verified physical damping ratio of the coupled robot.
 
 The `joint_trajectory` action receives seven target positions and requested speeds. It chooses a common duration from the largest displacement-to-speed ratio and interpolates every desired position linearly over that interval. The joints therefore reach their reference endpoints together. Action completion includes a measured position-tolerance check; the Python initializer adds the separate velocity-and-duration settling check described in Chapter 11. JIC does not implement gravity compensation in the torque expression.
 
@@ -1059,29 +1077,30 @@ The `joint_trajectory` action receives seven target positions and requested spee
 
 CIC can accept streamed Cartesian pose and twist references, or generate a point-to-point reference through `cartesian_trajectory`. The selected-plan runner uses streaming. An active action trajectory takes precedence over the streaming reference. Pose and twist callbacks update a `CartesianReference` buffer; services request reference/home changes through flags processed by `update`.
 
-With current position and rotation $(p,R)$, reference $(p_d,R_d)$, and the rotation-vector map $\operatorname{Log}$, the implemented pose error is
+With current position and rotation $`(p,R)`$, reference $`(p_d,R_d)`$, and the rotation-vector map $`\mathrm{Log}`$, the implemented pose error is
 
-$$
-e=\begin{bmatrix}p-p_d\\-R\,\operatorname{Log}(R^{\top}R_d)\end{bmatrix}.
-$$
+```math
+e=\begin{bmatrix}p-p_d\\
+-R \mathrm{Log}(R^{\top}R_d)\end{bmatrix}.
+```
 
-Quaternion signs are aligned before forming the relative rotation. The rotational error is expressed in base axes, like the translational error and geometric Jacobian. Measured Cartesian velocity $V=J\dot q$ is first-order low-pass filtered for damping feedback. The task wrench and corresponding joint torque are
+Quaternion signs are aligned before forming the relative rotation. The rotational error is expressed in base axes, like the translational error and geometric Jacobian. Measured Cartesian velocity $`V=J\dot q`$ is first-order low-pass filtered for damping feedback. The task wrench and corresponding joint torque are
 
-$$
+```math
 F_{\mathrm{task}}=-K e+D(V_d-V_{\mathrm{filtered}}),\qquad
 \tau_{\mathrm{task}}=J^{\top}F_{\mathrm{task}}.
-$$
+```
 
 `K_` and `D_` are diagonal, using common translational/rotational gains or separate gains per axis. Damping coefficients use the same numerical square-root rule as JIC, without operational-space inertia shaping. Thus this is a Cartesian spring-damper torque law, not inverse dynamics.
 
 The actual command includes more than this primary term:
 
-$$
-\tau_{\mathrm{cmd}}=\operatorname{clip}_{\tau_{\mathrm{lim}}}
+```math
+\tau_{\mathrm{cmd}}=\mathrm{clip}_{\tau_{\mathrm{lim}}}
 \left(\tau_{\mathrm{task}}+d_{\mathrm{joint}}\dot q+\tau_{\mathrm{assist}}+\tau_{\mathrm{NS}}\right).
-$$
+```
 
-The positive velocity-dependent term is explicitly intended to offset Gazebo joint damping; it is not gravity compensation. The optional assistance branch maps a configured translational offset through an assistance stiffness and $J^{\top}$, optionally latched within a height band. It is separate from the modular null-space controller. Final effort limits are controller parameters, not the optimizer's nominal budget.
+The positive velocity-dependent term is explicitly intended to offset Gazebo joint damping; it is not gravity compensation. The optional assistance branch maps a configured translational offset through an assistance stiffness and $`J^{\top}`$, optionally latched within a height band. It is separate from the modular null-space controller. Final effort limits are controller parameters, not the optimizer's nominal budget.
 
 *Source:* `CartesianImpedanceController::update`, `update_stiffness_damping`, and [`CartesianTrajectoryExecution.action`](../controller/action/CartesianTrajectoryExecution.action).
 
@@ -1089,30 +1108,30 @@ The positive velocity-dependent term is explicitly intended to offset Gazebo joi
 
 The secondary controller adds weighted cost-reducing directions and joint damping, then maps them through a torque-space operator:
 
-$$
+```math
 \tau_0=-\sum_k w_k g_k-d_{\mathrm{NS}}\dot q,\qquad
-N_\eta=I_7-J^{\top}(J^{\top})^{\#}_\eta.
-$$
+N_\eta=I_7-J^{\top}(J^{\top})^{\dagger}_\eta.
+```
 
-Here $g_k$ is the implemented gradient or null-direction derivative for objective $k$, and $w_k$ is its non-negative weight. A zero weight disables that objective; `ns_enabled=false` makes the secondary torque exactly zero. Enabling NS can also introduce secondary damping even when the objective weights are zero.
+Here $`g_k`$ is the implemented gradient or null-direction derivative for objective $`k`$, and $`w_k`$ is its non-negative weight. The superscript $`\dagger`$ with subscript $`\eta`$ denotes the damped inverse defined below, not an undamped Moore–Penrose inverse. A zero weight disables that objective; `ns_enabled=false` makes the secondary torque exactly zero. Enabling NS can also introduce secondary damping even when the objective weights are zero.
 
-`pseudo_inverse` uses an SVD of $M=J^{\top}$, replacing each reciprocal singular value with a damped factor:
+`pseudo_inverse` uses an SVD of $`M=J^{\top}`$, replacing each reciprocal singular value with a damped factor:
 
-$$
-M^{\#}_\eta=V\,\operatorname{diag}\left(\frac{\sigma_i}{\sigma_i^2+\eta^2}\right)U^{\top},\qquad \eta=0.2.
-$$
+```math
+M^{\dagger}_\eta=V \mathrm{diag}\left(\frac{\sigma_i}{\sigma_i^2+\eta^2}\right)U^{\top},\qquad \eta=0.2.
+```
 
-This regularization avoids division by a vanishing singular value, but $N_\eta$ is not an exact idempotent null-space projector. It is neither inertia-weighted nor a guarantee of dynamic decoupling. The source explicitly acknowledges possible task-space leakage.
+This regularization avoids division by a vanishing singular value, but $`N_\eta`$ is not an exact idempotent null-space projector. It is neither inertia-weighted nor a guarantee of dynamic decoupling. The source explicitly acknowledges possible task-space leakage.
 
 The projected vector is limited by scaling the whole vector rather than clipping its joints independently:
 
-$$
+```math
 u=N_\eta\tau_0,\qquad
 \tau_{\mathrm{NS}}=\begin{cases}
 u,&\lVert u\rVert_\infty\le\tau_{\mathrm{NS,max}},\\
-\dfrac{\tau_{\mathrm{NS,max}}}{\lVert u\rVert_\infty}\,u,&\text{otherwise}.
+\dfrac{\tau_{\mathrm{NS,max}}}{\lVert u\rVert_\infty} u,&\text{otherwise}.
 \end{cases}
-$$
+```
 
 This preserves the projected vector's direction. The subsequent clamp of the total actuator command need not preserve it.
 
@@ -1120,47 +1139,47 @@ This preserves the projected vector's direction. The subsequent clamp of the tot
 
 ## 12.5 Secondary objectives
 
-The objective helpers separate the quantity being optimized from its contribution to the torque sum. Several objectives use the one-dimensional self-motion direction $n$, obtained as the last right singular vector of the $6\times7$ Jacobian. For a cost $c$, they estimate
+The objective helpers separate the quantity being optimized from its contribution to the torque sum. Several objectives use the one-dimensional self-motion direction $`n`$, obtained as the last right singular vector of the $`6\times7`$ Jacobian. For a cost $`c`$, they estimate
 
-$$
-g_c\approx\frac{c(q+h n)-c(q-h n)}{2h}\,n.
-$$
+```math
+g_c\approx\frac{c(q+h n)-c(q-h n)}{2h} n.
+```
 
-This computes the cost derivative along the selected null direction without differentiating the Jacobian analytically. Changing the arbitrary sign of $n$ changes both finite-difference order and vector sign, leaving the result unchanged. It does not enumerate a larger null space at singular configurations; the directional-objective branch explicitly requires full row rank.
+This computes the cost derivative along the selected null direction without differentiating the Jacobian analytically. Changing the arbitrary sign of $`n`$ changes both finite-difference order and vector sign, leaving the result unchanged. It does not enumerate a larger null space at singular configurations; the directional-objective branch explicitly requires full row rank.
 
 **Joint-range centering.** `ns_joint_limit_cost` is a quadratic about zero,
 
-$$
+```math
 c_{\mathrm{joint}}=\frac12 q^{\top}Gq,\qquad g_{\mathrm{joint}}=Gq,
-$$
+```
 
 with fixed diagonal coefficients normalized by nominal symmetric joint half-ranges. The resulting negative gradient attracts joints toward their range centres. These coefficients are compiled constants, not freshly derived from the current URDF; the objective is a soft preference, not a hard limit barrier or the optimizer's 5° reserve.
 
 **Torque minimization.** `ns_torque_cost` penalizes normalized squared task torque:
 
-$$
+```math
 c_\tau(q;F)=\frac12\sum_i\left(\frac{[J(q)^{\top}F]_i}{\tau_{\mathrm{lim},i}}\right)^2.
-$$
+```
 
-The current impedance wrench $F=F_{\mathrm{task}}$ is held fixed while the Jacobian is evaluated at $q\pm hn$. This asks whether another posture can supply that same instantaneous primary wrench with smaller normalized joint effort. It does not optimize the total command, gravity load or measured interaction force. `ns_grad_torque_min` returns zero for a near-zero task wrench.
+The current impedance wrench $`F=F_{\mathrm{task}}`$ is held fixed while the Jacobian is evaluated at $`q\pm hn`$. This asks whether another posture can supply that same instantaneous primary wrench with smaller normalized joint effort. It does not optimize the total command, gravity load or measured interaction force. `ns_grad_torque_min` returns zero for a near-zero task wrench.
 
-**Singularity avoidance.** The code scales angular Jacobian rows by a characteristic length $L$ so they can be compared numerically with the translational rows, then penalizes low manipulability:
+**Singularity avoidance.** The code scales angular Jacobian rows by a characteristic length $`L`$ so they can be compared numerically with the translational rows, then penalizes low manipulability:
 
-$$
-J_L=\operatorname{diag}(I_3,L I_3)J,\qquad
+```math
+J_L=\mathrm{diag}(I_3,L I_3)J,\qquad
 c_{\mathrm{sing}}=-\sum_{i=1}^{6}\log\left(\max(\sigma_i(J_L),\epsilon)\right).
-$$
+```
 
-The floor is applied separately to each scaled singular value. Away from the floor it equals the negative logarithm of the product of scaled singular values. Minimizing it favors a larger product; a finite-difference derivative along $n$ supplies the secondary direction. The length scale and numerical floor are parameters, so cost magnitudes depend on the adopted scaling and units.
+The floor is applied separately to each scaled singular value. Away from the floor it equals the negative logarithm of the product of scaled singular values. Minimizing it favors a larger product; a finite-difference derivative along $`n`$ supplies the secondary direction. The length scale and numerical floor are parameters, so cost magnitudes depend on the adopted scaling and units.
 
-**Directional velocity, force and moment capability.** A list of objectives is supplied through `ns_directional_types`, `ns_directional_weights` and flattened `ns_directional_directions_ee`. Each direction is normalized and expressed in end-effector axes. The type chooses the translational or rotational Jacobian block, rotated into those axes as $B$. With $W=\operatorname{diag}(\dot q_{\mathrm{lim}})$, $T=\operatorname{diag}(\tau_{\mathrm{lim}})$ and a unit direction $d$, `directional_metrics` computes
+**Directional velocity, force and moment capability.** A list of objectives is supplied through `ns_directional_types`, `ns_directional_weights` and flattened `ns_directional_directions_ee`. Each direction is normalized and expressed in end-effector axes. The type chooses the translational or rotational Jacobian block, rotated into those axes as $`B`$. With $`W=\mathrm{diag}(\dot q_{\mathrm{lim}})`$, $`T=\mathrm{diag}(\tau_{\mathrm{lim}})`$ and a unit direction $`d`$, `directional_metrics` computes
 
-$$
+```math
 r_v(d)=\frac{1}{\sqrt{d^{\top}(BW^2B^{\top})^{-1}d}},\qquad
 r_w(d)=\frac{1}{\sqrt{d^{\top}BT^{-2}B^{\top}d}}.
-$$
+```
 
-The cost is $-\log r_v$ for linear/angular velocity and $-\log r_w$ for force/moment. Its finite-difference direction again uses $q\pm hn$, holding the current frame rotation fixed. Invalid metrics disable that contribution. These are three-dimensional block ellipsoid radii: the other Cartesian block is not constrained to zero for the velocity metric. They use quadratic normalized joint limits, unlike the optimizer's componentwise torque-budget load factor, and are not interchangeable with it.
+The cost is $`-\log r_v`$ for linear/angular velocity and $`-\log r_w`$ for force/moment. Its finite-difference direction again uses $`q\pm hn`$, holding the current frame rotation fixed. Invalid metrics disable that contribution. These are three-dimensional block ellipsoid radii: the other Cartesian block is not constrained to zero for the velocity metric. They use quadratic normalized joint limits, unlike the optimizer's componentwise torque-budget load factor, and are not interchangeable with it.
 
 *Source:* `ns_grad_joint_limit`, `ns_joint_limit_cost`, `ns_torque_cost`, `ns_grad_torque_min`, `ns_singularity_cost`, `ns_grad_singularity`, `directional_metrics` and `ns_grad_directional_objective` in the [CIC source](../controller/src/cartesian_impedance_controller.cpp).
 
@@ -1168,7 +1187,7 @@ The cost is $-\log r_v$ for linear/angular velocity and $-\log r_w$ for force/mo
 
 CIC publishes its pose, desired and measured twists, filtered velocity, total commanded torque, secondary torque and objective costs. `fill_diagnostics` supplies [`NullspaceDiagnostics`](../controller/msg/NullspaceDiagnostics.msg), containing joint state, Jacobian-based manipulability measures, scaled singular-value diagnostics and directional radii. These are model-derived quantities, not proofs of available hardware capability.
 
-An equivalent wrench is reconstructed from measured joint effort using $(J^{\top})^{\#}_\eta\tau_{\mathrm{measured}}$. The same mapping applied to the secondary command provides a static leakage diagnostic. Neither reconstruction identifies an isolated external knee wrench, and the leakage norm is not a stability or dynamic-decoupling test.
+An equivalent wrench is reconstructed from measured joint effort using $`(J^{\top})^{\dagger}_\eta\tau_{\mathrm{measured}}`$. The same mapping applied to the secondary command provides a static leakage diagnostic. Neither reconstruction identifies an isolated external knee wrench, and the leakage norm is not a stability or dynamic-decoupling test.
 
 ## 12.7 Build, interfaces and simulation launch
 
@@ -1215,11 +1234,11 @@ The analyzer distinguishes three questions: whether the controller followed the 
 
 `interp_pose` uses linear position interpolation and rotation Slerp to evaluate the schedule at each logged task time. Position errors are vector differences, reported in millimetres. Orientation errors use relative rotations rather than differences between quaternion entries:
 
-$$
+```math
 e_p=p_{\mathrm{actual}}-p_{\mathrm{ref}},\qquad
-e_R=\operatorname{Log}(R_{\mathrm{actual}}R_{\mathrm{ref}}^{\top}),\qquad
+e_R=\mathrm{Log}(R_{\mathrm{actual}}R_{\mathrm{ref}}^{\top}),\qquad
 \theta=\lVert e_R\rVert.
-$$
+```
 
 The rotation vector is expressed in base axes, and its norm is the geodesic orientation error, reported in degrees. Additional task-frame views express position error in fixed femur axes and rotation error in reference-tibia axes; these are geometric diagnostics, not an assumed anatomical Euler-angle sequence.
 
@@ -1227,25 +1246,25 @@ Separating the comparisons avoids assigning every discrepancy to the controller.
 
 ## 13.4 Attachment error propagation
 
-A rigid attachment converts orientation error into displacement of the tibia origin. For attachment translation $a$ expressed in end-effector coordinates, the analyzer evaluates the exact identity
+A rigid attachment converts orientation error into displacement of the tibia origin. For attachment translation $`a`$ expressed in end-effector coordinates, the analyzer evaluates the exact identity
 
-$$
+```math
 e_{T,\mathrm{controller}}=e_p+(R_{\mathrm{actual}}-R_{\mathrm{ref}})a.
-$$
+```
 
 Both tibia poses in this identity are derived from the same controller/reference EE sources. It separates an EE translation contribution from a lever-arm orientation contribution, explaining why tibia-origin displacement may exceed EE translation error. The vectors can reinforce or cancel; their norms cannot simply be added. The script also plots the residual of this identity as an internal consistency check, without treating it as a measurement of knee load.
 
 ## 13.5 Statistics and phase summaries
 
-`stats` retains both sample RMS and time-weighted RMS. For a scalar error magnitude $y_i$ observed at task time $t_i$, the latter is
+`stats` retains both sample RMS and time-weighted RMS. For a scalar error magnitude $`y_i`$ observed at task time $`t_i`$, the latter is
 
-$$
-\operatorname{RMS}_t=
+```math
+\mathrm{RMS}_t=
 \sqrt{\frac{\sum_{i\in\mathcal I}\tfrac12(y_i^2+y_{i+1}^2)(t_{i+1}-t_i)}
 {\sum_{i\in\mathcal I}(t_{i+1}-t_i)}}.
-$$
+```
 
-The set $\mathcal I$ contains only adjacent observations with finite values at both ends and a positive time interval. Missing values are therefore not bridged by joining the nearest remaining observations. The denominator is recorded as integration coverage; without a valid adjacent interval there is no time-weighted RMS. A long interval between finite observations still contributes, so interval diagnostics remain important.
+The set $`\mathcal I`$ contains only adjacent observations with finite values at both ends and a positive time interval. Missing values are therefore not bridged by joining the nearest remaining observations. The denominator is recorded as integration coverage; without a valid adjacent interval there is no time-weighted RMS. A long interval between finite observations still contributes, so interval diagnostics remain important.
 
 Time weighting accounts for unequal spacing between logged observations, whereas sample RMS and percentiles weight every row equally. The reports include maxima and their task times as well as aggregate values. Phase summaries follow contiguous segments of the logged phase identifier, preserving task chronology rather than pooling all similarly named observations. This makes local failures visible when an overall average would hide them.
 
@@ -1299,7 +1318,7 @@ Controller changes require separate attention to the executed motion. Joint room
 
 Physical load capacity, continuous clearance, dynamic feasibility and enabled null-space performance require appropriate modeling or experimental evidence; provenance records alone do not establish them. The implementation provides explicit places to preserve evidence for those questions, while keeping its nominal predictions separate from measurements.
 
-*Source map:* [search policy](../optimizer/run_task_campaign.py), [ranking policy](../optimizer/rescore_saved_designs.py), [controller objectives](../controller/src/cartesian_impedance_controller.cpp), [run analysis](../scripts/analyze_selected_knee_run.py). Supporting theory: Dietrich et al., Sections 3.2–3.3, listed in Appendix C.
+*Source map:* [search policy](../optimizer/run_task_campaign.py), [ranking policy](../optimizer/rescore_saved_designs.py), [controller objectives](../controller/src/cartesian_impedance_controller.cpp), [run analysis](../scripts/analyze_selected_knee_run.py). Supporting theory: the linked survey in Section 14.2, Sections 3.2–3.3.
 
 # Appendices
 
@@ -1335,19 +1354,15 @@ Paths are relative to the repository root. The implementation chapters explain t
 
 | Symbol or term | Meaning |
 |---|---|
-| $B$, $E$, $F$, $T$ | Robot base, end effector, femur reference and tibia frames |
-| $X_{AC}$ | Homogeneous transform mapping coordinates in $C$ into $A$ |
-| $X_{BF}$ | Fixed femur placement for one candidate design |
-| $A=X_{ET}$ | Tibia frame relative to the end effector; inverse is $X_{TE}$ |
-| $q$ | Seven robot joint coordinates unless explicitly a knee-coordinate schedule in Chapter 3 |
-| $J$ | Geometric EE Jacobian, ordered linear then angular velocity |
-| $w$, $F_{\mathrm{task}}$ | Force/moment six-vectors; frame, origin and action must be specified |
-| $\lambda$ | Requirement-normalized load factor under the nominal offline torque budget |
+| $`B`$, $`E`$, $`F`$, $`T`$ | Robot base, end effector, femur reference and tibia frames |
+| $`X_{AC}`$ | Homogeneous transform mapping coordinates in $`C`$ into $`A`$ |
+| $`X_{BF}`$ | Fixed femur placement for one candidate design |
+| $`A=X_{ET}`$ | Tibia frame relative to the end effector; inverse is $`X_{TE}`$ |
+| $`q`$ | Seven robot joint coordinates unless explicitly a knee-coordinate schedule in Chapter 3 |
+| $`J`$ | Geometric EE Jacobian, ordered linear then angular velocity |
+| $`w`$, $`F_{\mathrm{task}}`$ | Force/moment six-vectors; frame, origin and action must be specified |
+| $`\lambda`$ | Requirement-normalized load factor under the nominal offline torque budget |
 | Reserve / extra room | Joint-limit inset / room beyond that inset; distinct from a soft score utility |
 | Design / path | Placement–attachment pair / one joint-motion solution for that pair |
 | Audit / run analysis | Re-check of saved optimizer output / assessment of recorded execution |
 | JIC / CIC / NS | Joint impedance control / Cartesian impedance control / null-space secondary control |
-
-## C. Supporting literature
-
-Dietrich, A., Ott, C., and Albu-Schäffer, A. (2015). [An overview of null space projections for redundant, torque-controlled robots](https://doi.org/10.1177/0278364914566516). *The International Journal of Robotics Research*, 34(11), 1385–1400. Sections 3.2–3.3 distinguish static and dynamic consistency; the [author manuscript](https://elib.dlr.de/101443/2/NullspaceSurvey.pdf) provides the corresponding definitions. This reference supports the distinction used in Chapters 12 and 14, not a claim that this code implements every method in the survey.
