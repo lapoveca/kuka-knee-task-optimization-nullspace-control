@@ -19,7 +19,6 @@ This is the executive summary of [PIPELINE_MANUAL.md](PIPELINE_MANUAL.md) (keep 
 - [9. Analyze each run](#9-analyze-each-run)
 - [10. Run the full campaign](#10-run-the-full-campaign)
 - [11. Quick troubleshooting](#11-quick-troubleshooting)
-- [12. Record what you ran](#12-record-what-you-ran)
 
 ## 1. How to use this guide
 
